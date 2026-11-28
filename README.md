@@ -1,2 +1,12 @@
 # projetos-pessoais-
-Projetos que faço na minha carreira de programação/IA, desde o 9 ano.
+About Me
+
+My name is Fernando. I’m Brazilian, I’m 15 years old, and I aspire to become an AI engineer working in the USA in the future.
+
+In this repository, I showcase my personal projects and document my programming journey since ninth grade.
+
+I’m particularly interested in Artificial Intelligence, Machine Learning, and Software Development.
+
+To achieve my goals, I’m taking Harvard’s CS50 course, attending lectures about AI and programming, and continuously improving my English skills.
+
+I’m constantly learning, experimenting, and building projects to improve my technical skills and expand my knowledge.

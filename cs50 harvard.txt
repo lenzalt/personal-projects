@@ -1,0 +1,71 @@
+CS50 – Harvard
+
+CS50 is a course that introduces students to Computer Science. It is taught through lectures attended by Harvard students and, on some occasions, people from outside the university.
+
+Week 0 – Introduction to Computer Science and Scratch
+
+In the first week of Harvard’s CS50, I was introduced to the fundamentals of Computer Science and computational thinking.
+
+I learned how computers process information through binary representation and how different types of data, such as text, numbers, and images, are represented digitally.
+
+Another important topic was problem-solving through algorithms, understanding how inputs are processed to generate outputs, and how pseudocode can be used to plan solutions before writing actual code.
+
+I was also introduced to Scratch, a visual programming language, where I explored fundamental programming concepts such as functions, variables, conditionals, loops, and events.
+
+This week provided me with a foundation for understanding how programming works and how complex problems can be broken down into smaller, manageable steps.
+
+week 1 – Introduction to C
+
+In this class, I learned the fundamentals of the C programming language and how programs are written and executed.
+
+The main topics included variables, data types, functions, operators, conditionals, and loops. I also learned about source code, compilers, libraries, and basic programming structures.
+
+Additionally, I was introduced to debugging, code readability, and the importance of writing correct and efficient programs.
+
+This class provided me with a foundation in C programming and helped me understand the basic concepts behind software development.
+
+Week 2 – Arrays
+
+In this lecture, I learned about the stages of compilation, including preprocessing, compiling, assembling, and linking, as well as debugging techniques to identify and fix errors in code.
+
+I also studied arrays, which allow us to store multiple values of the same data type, and how strings are represented as arrays of characters in C. I learned how to work with indexes, determine the length of strings, and manipulate characters.
+
+Another important topic was command-line arguments (argc and argv), which allow us to receive information directly from the terminal when running a program. I also learned about exit statuses, which indicate whether a program executed successfully.
+
+Finally, I had an introduction to cryptography and the idea of using algorithms to encode and decode messages.
+
+My experience: I found this lecture a little more difficult to understand and follow than the previous ones. Some concepts required more attention and effort to fully understand.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

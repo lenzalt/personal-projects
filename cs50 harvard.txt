@@ -36,6 +36,12 @@ Finally, I had an introduction to cryptography and the idea of using algorithms 
 
 My experience: I found this lecture a little more difficult to understand and follow than the previous ones. Some concepts required more attention and effort to fully understand.
 
+Week 3 - Algorithms
+
+In this class, i learned about algorithms that is instructions, step by step, to solve some problem and how to maximize the use of them
+
+
+
 
 
 

@@ -1,4 +1,4 @@
-# projetos-pessoais-
+# personal-projects
 About Me
 
 My name is Fernando. I’m Brazilian, I’m 15 years old, and I aspire to become an AI engineer working in the USA in the future.

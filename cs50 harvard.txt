@@ -36,10 +36,20 @@ Finally, I had an introduction to cryptography and the idea of using algorithms 
 
 My experience: I found this lecture a little more difficult to understand and follow than the previous ones. Some concepts required more attention and effort to fully understand.
 
-Week 3 - Algorithms
 
-In this class, i learned about algorithms that is instructions, step by step, to solve some problem and how to maximize the use of them
+Week 3 — Algorithms
 
+In this class, I learned about algorithms, which are step-by-step instructions for solving a problem, and how to make them more efficient.
+
+* Linear Search: Checks each element one by one. Its running time is O(n).
+* Binary Search: Finds a value by repeatedly dividing a sorted list in half. Its running time is O(log n).
+* Selection Sort: Finds the smallest element and moves it to the correct position. O(n²).
+* Bubble Sort: Compares adjacent elements and swaps them when they are in the wrong order. O(n²).
+* Merge Sort: Divides the list into smaller parts, sorts them, and merges them back together. O(n log n).
+
+I also learned about Big O, Ω and Θ notation, which help us understand algorithm efficiency, and recursion, where a function calls itself to solve smaller parts of a problem.
+
+The main idea is that writing code is not just about making it work, but also about finding efficient ways to solve problems.
 
 
 

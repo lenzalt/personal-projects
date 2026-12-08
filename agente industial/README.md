@@ -4,7 +4,7 @@ My AI quoting assistant for machining and metal fabrication shops. The story beh
 
 **MVP:** a working chat that runs with a **simulated** engine (free, offline) or with **Gemini** (free, with limits). Gemini gets the Dust AI instructions and a glossary of shop terms, and uses the **calculator** for weight and price (the AI fills in the data, the code does the math with the shop's settings).
 
-The chat itself talks to users in Portuguese, so the instructions for the AI (the `.md` files in this folder) are in Portuguese too.
+The chat itself talks to users in Portuguese.
 
 ## How to run it (Windows, PowerShell, inside this folder)
 

@@ -27,7 +27,6 @@ AI models are great at understanding text and images, but they can make mistakes
 2. A normal Python calculator does the math, using the values from the shop's settings file.
 3. The calculation appears in a separate block written by the calculator, so the AI never retypes the numbers.
 
-The AI doesn't even see the prices. It only chooses names like `torno_cnc` (CNC lathe) or `aco_1045` (1045 steel).
 
 ## What Dust AI can do today
 

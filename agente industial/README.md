@@ -67,7 +67,7 @@ se errar de novo, a resposta é trocada por um pedido para mandar de novo.
 - http://127.0.0.1:8000/equipe : **equipe da oficina**. Calculadora completa. Ainda sem senha:
   antes de pôr no ar para clientes reais, precisa de login.
 
-Se o Google falhar por um instante (erro 500/503), a Dust AI tenta de novo sozinha uma vez.
+Se o Google falhar ou demorar mais de 25 s, a Dust AI passa sozinha para o modelo reserva (e tenta o reserva de novo uma vez).
 
 Ferramentas (em `motor_ia/ferramentas.py`):
 - `calcular_peso`: peso do material bruto (pode usar com qualquer pessoa).

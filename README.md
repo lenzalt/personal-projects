@@ -10,3 +10,9 @@ I’m particularly interested in Artificial Intelligence, Machine Learning, and 
 To achieve my goals, I’m taking Harvard’s CS50 course, attending lectures about AI and programming, and continuously improving my English skills.
 
 I’m constantly learning, experimenting, and building projects to improve my technical skills and expand my knowledge.
+
+## Projects
+
+- **[Dust AI](Dust%20AI%20-%202026.md):** the startup I am building, an AI assistant that helps machine shops answer quote requests. Code in [`agente industial`](agente%20industial/).
+- **[CS50 – Harvard](cs50%20harvard.txt):** my notes from each week of Harvard's Computer Science course.
+- **[AI Day 2026](AI%20Day%20-%202026):** what I learned at the AI Day event at Instituto Caldeira.

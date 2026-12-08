@@ -1,122 +1,105 @@
 # Dust AI
 
-Assistente de orçamento para usinagem e caldeiraria. **MVP:** chat funcionando com um motor
-**simulado** (grátis, sem internet) ou com o **Gemini** (grátis com limite), que já recebe as
-instruções da Dust AI e um glossário do ramo, e usa a **calculadora** para peso e preço
-(a IA preenche os dados, o código faz a conta com o cadastro da oficina).
+My AI quoting assistant for machining and metal fabrication shops. The story behind it is in [Dust AI - 2026](../Dust%20AI%20-%202026.md).
 
-## Como rodar (Windows, PowerShell, dentro desta pasta)
+**MVP:** a working chat that runs with a **simulated** engine (free, offline) or with **Gemini** (free, with limits). Gemini gets the Dust AI instructions and a glossary of shop terms, and uses the **calculator** for weight and price (the AI fills in the data, the code does the math with the shop's settings).
 
-Só na primeira vez:
+The chat itself talks to users in Portuguese, so the instructions for the AI (the `.md` files in this folder) are in Portuguese too.
+
+## How to run it (Windows, PowerShell, inside this folder)
+
+Only the first time:
 
 ```powershell
-python -m venv .venv                                   # cria o ambiente do projeto
-.venv\Scripts\python -m pip install -r requirements.txt  # instala as bibliotecas
-copy .env.exemplo .env                                 # cria a configuração local
+python -m venv .venv                                     # creates the project environment
+.venv\Scripts\python -m pip install -r requirements.txt  # installs the libraries
+copy .env.exemplo .env                                   # creates the local settings
 ```
 
-Toda vez:
+Every time:
 
 ```powershell
 .venv\Scripts\python app.py
 ```
 
-Abra **http://127.0.0.1:8000** no navegador. Para desligar, `Ctrl + C` no terminal.
+Open **http://127.0.0.1:8000** in the browser. To stop it, press `Ctrl + C` in the terminal.
 
-## Escolher o motor de IA (arquivo `.env`)
+## Choosing the AI engine (`.env` file)
 
-| `MOTOR_IA=` | O que é | Custo |
+| `MOTOR_IA=` | What it is | Cost |
 |---|---|---|
-| `simulado` | Regras fixas, sem internet. Só entende palavras de uma lista. | Grátis |
-| `gemini` | Google Gemini (`gemini-3.5-flash`, com `gemini-3.5-flash-lite` de reserva se o primeiro falhar ou passar de 25 s). Precisa de `GEMINI_API_KEY` (aistudio.google.com). | Grátis com limite |
+| `simulado` | Fixed rules, offline. It only understands words from a list. | Free |
+| `gemini` | Google Gemini (`gemini-3.5-flash`, with `gemini-3.5-flash-lite` as a backup if the first one fails or takes more than 25 s). Needs a `GEMINI_API_KEY` (aistudio.google.com). | Free, with limits |
 
-**Atenção:** no plano grátis do Gemini, o Google usa as conversas para melhorar os produtos
-dele. Use só dados de teste, nunca orçamento de cliente real.
+**Warning:** on Gemini's free plan, Google uses the conversations to improve its products. I only use test data, never a real customer's quote.
 
-Depois de mudar o `.env`, desligue e ligue o servidor de novo.
+After changing `.env`, stop the server and start it again.
 
-## Ver as conversas de teste
+## Checking test conversations
 
-Com `REGISTRAR_CONVERSAS=sim` no `.env`, cada pergunta e resposta é gravada em
-`registros/conversas.txt` (só neste computador; a pasta não vai para o GitHub).
-Serve para revisar por que a Dust AI respondeu de um jeito. Com clientes reais, pense na
-privacidade (LGPD) antes de deixar ligado.
+With `REGISTRAR_CONVERSAS=sim` in `.env`, every question and answer is saved in `registros/conversas.txt` (only on my computer; this folder doesn't go to GitHub). I use it to check why Dust AI answered something in a certain way. With real customers, privacy (Brazil's LGPD law) has to come first before turning it on.
 
-## Cadastro da oficina e calculadora
+## Shop settings and calculator
 
-Os valores de cada oficina (hora de cada máquina, preço do kg de cada material, impostos,
-margem e perda) ficam em `oficinas/<nome>.toml`. O `.env` escolhe qual usar (`OFICINA=exemplo`).
-O `oficinas/exemplo.toml` tem **valores fictícios**, só para testar e demonstrar; toda conta
-feita com ele avisa isso.
+Each shop's values (hourly rate of each machine, price per kg of each material, taxes, margin and material loss) are in `oficinas/<name>.toml`. The `.env` file chooses which one to use (`OFICINA=exemplo`). The file `oficinas/exemplo.toml` has **fictitious values**, only for testing and demos, and every calculation made with it says so.
 
-A IA nunca vê os valores em R$: ela escolhe a máquina e o material pela chave
-(ex.: `torno_cnc`, `aco_1045`) e preenche medidas, quantidade e tempos. O código busca os
-valores no cadastro e faz a conta. A memória de cálculo (e a conta do peso) aparece num bloco
-separado na tela, escrita pela calculadora, sem a IA redigitar números.
+The AI never sees the prices: it chooses the machine and the material by name (e.g. `torno_cnc`, `aco_1045`) and fills in dimensions, quantity and times. The code looks up the values and does the math. The calculation (and the weight) appears in a separate block on the screen, written by the calculator, without the AI retyping any number.
 
-**Trava contra valor inventado:** se a IA trocar um valor do cadastro (hora da máquina, preço
-do kg, perda, impostos ou margem), o número precisa aparecer no que a pessoa escreveu.
-Se não aparecer, a calculadora recusa e a IA tem que perguntar. Do mesmo jeito, todo valor em R$
-da resposta precisa ter vindo da calculadora ou da pessoa; se não veio, a IA refaz uma vez e,
-se errar de novo, a resposta é trocada por um pedido para mandar de novo.
+**Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. In the same way, every price in an answer has to come from the calculator or from the person. If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again.
 
-## Duas telas: cliente e equipe
+## Two screens: customer and shop team
 
-- http://127.0.0.1:8000 : **cliente**. A IA atende e calcula peso, mas não tem a ferramenta de
-  orçamento: não dá preço nem pede tempo de máquina, nem se a pessoa disser que é da oficina.
-- http://127.0.0.1:8000/equipe : **equipe da oficina**. Calculadora completa. Ainda sem senha:
-  antes de pôr no ar para clientes reais, precisa de login.
+- http://127.0.0.1:8000 : **customer**. The AI answers and calculates weight, but doesn't have the quote tool: it never gives a price or asks for machine times, even if the person says they work at the shop.
+- http://127.0.0.1:8000/equipe : **shop team**. Full calculator. No password yet: it needs a login before going online for real customers.
 
-Se o Google falhar ou demorar mais de 25 s, a Dust AI passa sozinha para o modelo reserva (e tenta o reserva de novo uma vez).
+If Google fails or takes more than 25 s, Dust AI switches to the backup model on its own (and gives the backup a second try).
 
-Ferramentas (em `motor_ia/ferramentas.py`):
-- `calcular_peso`: peso do material bruto (pode usar com qualquer pessoa).
-- `calcular_orcamento`: custo e preço de venda (só com a equipe da oficina).
+Tools (in `motor_ia/ferramentas.py`):
+- `calcular_peso`: weight of the raw material (can be used with anyone).
+- `calcular_orcamento`: cost and selling price (only with the shop team).
 
-Na tela do cliente, o peso só é calculado se o cliente perguntar o peso (trava no código).
+On the customer screen, the weight is only calculated if the customer asks for it (checked in the code).
 
-## Foto e desenho
+## Photos and drawings
 
-O botão de clipe (📎) anexa foto (JPG, PNG, WebP) ou PDF. Limites: 5 MB por arquivo e
-3 arquivos por conversa. Fotos grandes são reduzidas no próprio celular antes de enviar.
-A IA começa a resposta dizendo o que leu no desenho e pede confirmação antes de usar as medidas.
+The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can also be pasted into the chat. Limits: 5 MB per file and 3 files per conversation. Big photos are made smaller on the phone before sending. The AI starts its answer by saying what it read in the drawing and asks for confirmation before using the dimensions.
 
-- **Só desenhos de teste** no plano grátis do Gemini: o Google pode usar os arquivos.
-- DWG e STEP não são lidos (exporte em PDF).
-- Os arquivos não ficam guardados: no registro da conversa vai só o nome e o tamanho.
+- **Test drawings only** on Gemini's free plan: Google may use the files.
+- DWG and STEP files can't be read (export them as PDF).
+- Files are not saved: the conversation log only keeps the name and the size.
 
-## Como está organizado
+## How it is organized
 
-| Arquivo / pasta | Para que serve |
+| File / folder | What it does |
 |---|---|
-| `app.py` | Servidor: entrega a tela e recebe as mensagens em `/api/chat`. |
-| `motor_ia/base.py` | A "tomada": a regra que todo motor de IA segue. |
-| `motor_ia/simulado.py` | Motor de regras simples, nunca dá preço. |
-| `motor_ia/gemini.py` | Motor Google Gemini (plano grátis). |
-| `motor_ia/instrucoes.py` | Junta o `instrucoes_sistema.md`, o arquivo da tela (`instrucoes_cliente.md` ou `instrucoes_equipe.md`), a lista de máquinas e materiais do cadastro (sem valores) e tudo o que está em `conhecimento/`, e entrega à IA. |
-| `motor_ia/ferramentas.py` | As ferramentas que a IA pode chamar (peso e orçamento): o formulário que ela preenche e o código que calcula. |
-| `motor_ia/__init__.py` | Escolhe o motor pelo valor de `MOTOR_IA` no `.env`. |
-| `calculos/` | Calculadora: peso de material (`peso.py`, `materiais.py`), orçamento com memória de cálculo (`orcamento.py`) e leitura do cadastro da oficina (`cadastro.py`). |
-| `oficinas/` | Cadastro de cada oficina (`exemplo.toml`: valores fictícios). |
-| `tests/` | Testes automáticos (calculadora, ferramentas e instruções): `.venv\Scripts\python -m pytest` |
-| `static/` | A tela: `index.html`, `estilo.css`, `chat.js`. |
-| `instrucoes_sistema.md` | Regras das duas telas: o que nunca inventar, jeito de falar, tamanho e formato das respostas. |
-| `instrucoes_cliente.md` / `instrucoes_equipe.md` | Regras só da tela do cliente / só da tela da equipe. |
-| `conhecimento/glossario.md` | Termos de usinagem e caldeiraria, apelidos do chão de fábrica e o que cada um muda no orçamento. Todo `.md` desta pasta vai junto para a IA. Editou, vale na próxima mensagem. |
-| `.env` | Configuração local (não vai para o GitHub). |
+| `app.py` | Server: sends the screen and receives messages at `/api/chat`. |
+| `motor_ia/base.py` | The "plug": the rules every AI engine follows. |
+| `motor_ia/simulado.py` | Simple rules engine; never gives a price. |
+| `motor_ia/gemini.py` | Google Gemini engine (free plan). |
+| `motor_ia/instrucoes.py` | Joins `instrucoes_sistema.md`, the screen file (`instrucoes_cliente.md` or `instrucoes_equipe.md`), the list of machines and materials from the shop settings (without prices) and everything in `conhecimento/`, and gives it to the AI. |
+| `motor_ia/ferramentas.py` | The tools the AI can call (weight and quote): the form it fills in and the code that calculates. |
+| `motor_ia/__init__.py` | Chooses the engine from the `MOTOR_IA` value in `.env`. |
+| `calculos/` | Calculator: material weight (`peso.py`, `materiais.py`), quote with step-by-step calculation (`orcamento.py`) and reading the shop settings (`cadastro.py`). |
+| `oficinas/` | Settings for each shop (`exemplo.toml`: fictitious values). |
+| `tests/` | Automated tests (calculator, tools, instructions and screens): `.venv\Scripts\python -m pytest` |
+| `static/` | The screen: `index.html`, `estilo.css`, `chat.js`. |
+| `instrucoes_sistema.md` | Rules for both screens: what never to invent, how to talk, size and format of the answers. |
+| `instrucoes_cliente.md` / `instrucoes_equipe.md` | Rules only for the customer screen / only for the shop team screen. |
+| `conhecimento/glossario.md` | Machining and metal fabrication terms, shop-floor slang and what each one changes in a quote. Every `.md` in this folder goes to the AI. Changes apply on the next message. |
+| `.env` | Local settings (doesn't go to GitHub). |
 
-## Próximas etapas
+## Next steps
 
-1. ~~Esqueleto: servidor, motor simulado e tela simples~~
-2. ~~Motor Gemini grátis + jeito de responder ajustado~~
-3. ~~Calculadora de orçamento (ainda não ligada ao chat)~~
-4. ~~Glossário do ramo + atendimento separado para cliente e equipe da oficina~~ (rascunho: revisar com alguém do ramo)
-5. ~~Ligar a calculadora ao chat (a IA preenche, o código calcula)~~ com a oficina exemplo (valores fictícios)
-6. ~~Ler foto e desenho (imagem e PDF)~~
-7. Consultor técnico para o cliente + sugestões para baratear a peça
-8. Identidade visual da Dust AI
-9. Proposta em PDF pronta para enviar
-10. Histórico de conversas salvo no computador
-11. Biblioteca de conhecimento maior / RAG (orçamentos antigos, trabalhos parecidos)
+1. ~~Skeleton: server, simulated engine and simple screen~~
+2. ~~Free Gemini engine + answer style adjusted~~
+3. ~~Quote calculator (not connected to the chat yet)~~
+4. ~~Shop glossary + separate service for customers and the shop team~~ (draft: to be reviewed with someone from the field)
+5. ~~Connect the calculator to the chat (the AI fills in, the code calculates)~~ with the example shop (fictitious values)
+6. ~~Read photos and drawings (images and PDF)~~
+7. Technical advisor for customers + ideas to make a part cheaper
+8. Dust AI visual identity
+9. Quote as a PDF, ready to send
+10. Saved conversation history
+11. Bigger knowledge base / RAG (old quotes, similar jobs)
 12. WhatsApp
-13. IA paga para uso com dados reais (`MOTOR_IA=claude`)
+13. Paid AI for use with real data (`MOTOR_IA=claude`)

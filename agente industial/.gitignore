@@ -1,0 +1,14 @@
+# Ambiente virtual do Python (as bibliotecas instaladas; cada computador cria o seu)
+.venv/
+__pycache__/
+*.pyc
+
+# Configurações locais: aqui vai ficar a chave da IA no futuro. NUNCA subir para o GitHub.
+.env
+
+# Capturas de tela dos testes automáticos
+.playwright-mcp/
+.pytest_cache/
+
+# Conversas de teste gravadas pelo servidor (REGISTRAR_CONVERSAS=sim)
+registros/

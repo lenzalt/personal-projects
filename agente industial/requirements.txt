@@ -1,0 +1,6 @@
+# Bibliotecas que a Dust AI usa (instale com: .venv\Scripts\python -m pip install -r requirements.txt)
+fastapi>=0.115        # o servidor web
+uvicorn>=0.30         # o programa que "liga" o servidor
+python-dotenv>=1.0    # lê as configurações do arquivo .env
+google-genai>=3.7     # biblioteca oficial do Google Gemini (motor "gemini")
+pytest>=8              # testes automáticos (python -m pytest)

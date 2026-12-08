@@ -1,0 +1,139 @@
+# =============================================================================
+#  OFICINA EXEMPLO: TODOS OS VALORES SÃO FICTÍCIOS.
+#  Servem só para testar e demonstrar a Dust AI. NÃO são preços reais de mercado.
+#  Cada oficina de verdade terá o seu arquivo, com os próprios valores.
+#
+#  Como editar: troque os números e salve. Vale na próxima mensagem do chat.
+#  Dinheiro com PONTO decimal (9.50 = R$ 9,50). Porcentagens sem o "%".
+#  A IA nunca vê os valores em R$: ela escolhe a máquina e o material pela
+#  chave (ex.: torno_cnc), e a calculadora busca o valor aqui.
+# =============================================================================
+
+nome = "Oficina Exemplo"
+ficticio = true                     # true = avisa "valores fictícios" em toda conta
+
+regime_tributario = "Simples Nacional"
+impostos_percentual = 12            # % sobre o preço de venda
+margem_percentual = 20              # % sobre o preço de venda (padrão; pode mudar por orçamento)
+perda_percentual = 5                # sobra de material, corte de serra, retalho (padrão)
+
+
+# --- Máquinas e mão de obra: valor da hora (R$/h) ----------------------------
+# A chave (o que vem depois de "maquinas.") é o nome que a IA usa.
+
+[maquinas.serra_fita]
+nome = "Serra fita"
+valor_hora = 60.00
+
+[maquinas.torno_convencional]
+nome = "Torno convencional"
+valor_hora = 95.00
+
+[maquinas.torno_cnc]
+nome = "Torno CNC"
+valor_hora = 140.00
+
+[maquinas.fresadora]
+nome = "Fresadora convencional"
+valor_hora = 100.00
+
+[maquinas.centro_usinagem]
+nome = "Centro de usinagem CNC"
+valor_hora = 180.00
+
+[maquinas.furadeira]
+nome = "Furadeira radial"
+valor_hora = 70.00
+
+[maquinas.dobradeira]
+nome = "Dobradeira"
+valor_hora = 120.00
+
+[maquinas.solda_mig]
+nome = "Solda MIG/MAG (hora-homem)"
+valor_hora = 85.00
+
+[maquinas.solda_tig]
+nome = "Solda TIG (hora-homem)"
+valor_hora = 110.00
+
+[maquinas.montagem]
+nome = "Montagem e ajustagem (hora-homem)"
+valor_hora = 70.00
+
+
+# --- Materiais: preço do kg (R$/kg) ------------------------------------------
+# "densidade" diz qual densidade usar para calcular o peso
+# (opções em calculos/materiais.py: aco_carbono, inox_304, inox_316,
+#  aluminio, latao, bronze, cobre, poliamida).
+
+[materiais.aco_1020]
+nome = "Aço SAE 1020"
+densidade = "aco_carbono"
+preco_kg = 8.50
+
+[materiais.aco_1045]
+nome = "Aço SAE 1045"
+densidade = "aco_carbono"
+preco_kg = 9.50
+
+[materiais.aco_4140]
+nome = "Aço SAE 4140"
+densidade = "aco_carbono"
+preco_kg = 16.00
+
+[materiais.aco_8620]
+nome = "Aço SAE 8620 (cementação)"
+densidade = "aco_carbono"
+preco_kg = 14.00
+
+# Aços ferramenta (moldes e matrizes). Densidade real 7,7 a 7,8: a de aço carbono erra o peso em até 2%.
+[materiais.aco_p20]
+nome = "Aço P20 (moldes)"
+densidade = "aco_carbono"
+preco_kg = 28.00
+
+[materiais.aco_h13]
+nome = "Aço H13 (trabalho a quente)"
+densidade = "aco_carbono"
+preco_kg = 40.00
+
+[materiais.aco_vc131]
+nome = "Aço VC131 / D6 (trabalho a frio)"
+densidade = "aco_carbono"
+preco_kg = 45.00
+
+[materiais.aco_a36]
+nome = "Aço ASTM A36 (chapas e perfis)"
+densidade = "aco_carbono"
+preco_kg = 8.00
+
+[materiais.inox_304]
+nome = "Inox 304"
+densidade = "inox_304"
+preco_kg = 32.00
+
+[materiais.inox_316]
+nome = "Inox 316"
+densidade = "inox_316"
+preco_kg = 45.00
+
+[materiais.aluminio_6351]
+nome = "Alumínio 6351"
+densidade = "aluminio"
+preco_kg = 38.00
+
+[materiais.latao]
+nome = "Latão"
+densidade = "latao"
+preco_kg = 55.00
+
+[materiais.bronze_tm23]
+nome = "Bronze TM-23"
+densidade = "bronze"
+preco_kg = 75.00
+
+[materiais.tecnil]
+nome = "Tecnil (poliamida, nylon)"
+densidade = "poliamida"
+preco_kg = 60.00

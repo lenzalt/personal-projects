@@ -1,0 +1,155 @@
+"""
+Telas do cliente e da equipe, e a nova tentativa quando o Google falha.
+Rodar: .venv\\Scripts\\python -m pytest
+"""
+
+import pytest
+from google.genai import errors
+
+from motor_ia.ferramentas import FERRAMENTAS_POR_TELA
+from motor_ia.gemini import MotorGemini
+
+
+def test_cliente_so_tem_a_calculadora_de_peso():
+    assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso"]
+    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento"}
+
+
+class _ModelsFalso:
+    """Faz de conta que é o Google: falha com os códigos da lista, depois responde."""
+
+    def __init__(self, falhas):
+        self.falhas = list(falhas)
+        self.chamadas = 0
+        self.modelos = []
+
+    def generate_content(self, model, **_):
+        self.chamadas += 1
+        self.modelos.append(model)
+        if self.falhas:
+            falha = self.falhas.pop(0)
+            if isinstance(falha, Exception):
+                raise falha
+            raise errors.APIError(falha, {"error": {"message": "teste"}})
+        return "resposta"
+
+
+def _motor(falhas):
+    motor = MotorGemini.__new__(MotorGemini)  # sem chave: só o pedaço que tenta de novo
+    motor.modelo = "principal"
+    motor.reserva = "reserva"
+    motor.cliente = type("Cliente", (), {"models": _ModelsFalso(falhas)})()
+    return motor
+
+
+def test_google_sobrecarregado_passa_para_o_modelo_reserva():
+    motor = _motor([503])
+    assert motor._gerar([], None) == "resposta"
+    assert motor.cliente.models.modelos == ["principal", "reserva"]
+
+
+def test_sem_cota_passa_para_o_modelo_reserva():
+    motor = _motor([429])
+    assert motor._gerar([], None) == "resposta"
+    assert motor.cliente.models.modelos == ["principal", "reserva"]
+
+
+def test_google_demorando_passa_para_o_modelo_reserva():
+    class ReadTimeout(Exception):  # mesmo nome do erro da biblioteca do Google
+        pass
+
+    motor = _motor([ReadTimeout()])
+    assert motor._gerar([], None) == "resposta"
+    assert motor.cliente.models.modelos == ["principal", "reserva"]
+
+
+def test_erro_que_nao_e_passageiro_nao_tenta_de_novo(monkeypatch):
+    monkeypatch.setattr("motor_ia.gemini.time.sleep", lambda _: None)
+    motor = _motor([400])
+    with pytest.raises(errors.APIError):
+        motor._gerar([], None)
+    assert motor.cliente.models.chamadas == 1
+
+
+def _motor_com_respostas(textos):
+    """Motor com um Google de mentira que devolve estes textos, um por chamada, sem ferramentas."""
+    from types import SimpleNamespace
+
+    from google.genai import types
+
+    pedidos = []
+
+    def gerar(conversa, config):
+        pedidos.append(list(conversa))
+        texto = textos[len(pedidos) - 1]
+        conteudo = types.Content(role="model", parts=[types.Part(text=texto)])
+        return SimpleNamespace(function_calls=None, text=texto, candidates=[SimpleNamespace(content=conteudo)])
+
+    motor = MotorGemini.__new__(MotorGemini)
+    motor.nome_oficina = "exemplo"
+    motor.ferramentas = {t: types.Tool(function_declarations=[]) for t in ("cliente", "equipe")}
+    motor._gerar = gerar
+    return motor, pedidos
+
+
+def test_equipe_que_diz_feito_sem_calcular_recebe_aviso():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Feito.", "Qual é o setup?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="5 pinos 1020")], "equipe")
+    assert resposta.texto == "Qual é o setup?"
+    assert "não usou a calculadora" in pedidos[1][-1].parts[0].text
+
+
+def test_cliente_nao_recebe_o_aviso_de_calculadora():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Oi! Como posso ajudar."])
+    assert motor.responder([Mensagem(papel="usuario", texto="oi")], "cliente").texto == "Oi! Como posso ajudar."
+    assert len(pedidos) == 1
+
+
+def test_cliente_so_recebe_peso_quando_pergunta():
+    from motor_ia.gemini import _pediu_peso
+
+    assert _pediu_peso("Quanto pesa cada peça?")
+    assert _pediu_peso("qual o peso em kg")
+    assert not _pediu_peso("Oi, preciso de umas peças assim")
+
+
+def test_arquivo_sem_dizer_o_que_leu_recebe_aviso():
+    import base64
+
+    from motor_ia.base import Anexo, Mensagem
+
+    desenho = Anexo(nome="d.png", tipo="image/png", dados=base64.b64encode(b"png").decode())
+    pedido = [Mensagem(papel="usuario", texto="Orça essa peça", anexos=[desenho])]
+    motor, pedidos = _motor_com_respostas(["Qual o bruto e os tempos?", "Eixo 1045, Ø50 x 300 mm, 20 pç. Confere?"])
+    assert motor.responder(pedido, "equipe").texto.startswith("Eixo 1045")
+    assert "não disse o que leu" in pedidos[1][-1].parts[0].text
+
+
+def test_resposta_que_cita_medidas_passa_direto():
+    import base64
+
+    from motor_ia.base import Anexo, Mensagem
+
+    desenho = Anexo(nome="d.png", tipo="image/png", dados=base64.b64encode(b"png").decode())
+    pedido = [Mensagem(papel="usuario", texto="oi", anexos=[desenho])]
+    motor, pedidos = _motor_com_respostas(["Li um eixo Ø50 x 300 mm. Confere?"])
+    motor.responder(pedido, "cliente")
+    assert len(pedidos) == 1
+
+
+def test_depois_de_uma_falha_vai_direto_ao_reserva():
+    motor = _motor([503])
+    motor._gerar([], None)
+    motor._gerar([], None)
+    assert motor.cliente.models.modelos == ["principal", "reserva", "reserva"]
+
+
+def test_reserva_ganha_segunda_chance(monkeypatch):
+    monkeypatch.setattr("motor_ia.gemini.time.sleep", lambda _: None)
+    motor = _motor([429, 503])
+    assert motor._gerar([], None) == "resposta"
+    assert motor.cliente.models.modelos == ["principal", "reserva", "reserva"]

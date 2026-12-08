@@ -1,0 +1,235 @@
+/*
+  Dust AI: estilo PROVISÓRIO (etapa 1).
+  Neutro de propósito: a identidade visual será escolhida na etapa 2.
+  Pensado primeiro para o celular (390 px) e depois para telas maiores.
+*/
+
+:root {
+  --fundo: #f6f6f4;
+  --superficie: #ffffff;
+  --texto: #1d1d1b;
+  --texto-suave: #5f5f5a;
+  --borda: #d9d9d4;
+  --destaque: #2f4858;         /* cor provisória dos botões */
+  --destaque-texto: #ffffff;
+  --erro: #9b2c2c;
+  --raio: 8px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ---- Topo ---- */
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+.marca { display: flex; flex-direction: column; min-width: 0; }
+.marca-nome { font-weight: 700; font-size: 1.1rem; }
+.marca-sub {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topo-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.selo-motor {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+}
+
+/* ---- Área da conversa ---- */
+.conversa {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.conversa > * { width: 100%; max-width: 760px; margin-inline: auto; }
+
+.boas-vindas { margin-top: auto; margin-bottom: auto; text-align: center; color: var(--texto-suave); }
+.boas-vindas h1 { color: var(--texto); font-size: 1.5rem; margin: 0 0 8px; }
+.boas-vindas p { margin: 4px 0; }
+.boas-vindas .exemplo { font-size: 0.9rem; }
+
+.mensagem {
+  padding: 10px 14px;
+  border-radius: var(--raio);
+  white-space: pre-wrap;          /* respeita as quebras de linha das respostas */
+  overflow-wrap: anywhere;        /* palavras longas não estouram a largura */
+}
+.mensagem-usuario {
+  align-self: flex-end;
+  width: auto;
+  max-width: min(85%, 640px);
+  margin-left: auto;
+  /* alinha à direita da MESMA coluna central de 760 px das respostas */
+  margin-right: max(0px, calc((100% - 760px) / 2));
+  background: var(--destaque);
+  color: var(--destaque-texto);
+}
+.mensagem-assistente {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+.mensagem-erro {
+  background: #fbeaea;
+  border: 1px solid #e3b5b5;
+  color: var(--erro);
+}
+.digitando { color: var(--texto-suave); font-style: italic; }
+
+/* Formatação das respostas da IA (ver formatarResposta em chat.js) */
+.mensagem strong.titulo { display: inline-block; font-size: 1.05rem; margin-top: 4px; }
+.mensagem code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--fundo);
+}
+
+/* Memória de cálculo: escrita pela calculadora, não pela IA.
+   Fica separada do texto da IA para a pessoa saber de onde vêm os números. */
+.memoria-calculo {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+}
+.memoria-titulo {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.memoria-calculo pre {
+  margin: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;   /* algarismos alinhados */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Caixa de escrever ---- */
+.composicao {
+  display: flex;
+  flex-wrap: wrap;      /* os arquivos escolhidos ficam numa linha própria, acima do campo */
+  gap: 8px;
+  align-items: flex-end;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+}
+.composicao textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 40vh;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font: inherit;
+  resize: none;
+  overflow-y: hidden;   /* a barra de rolagem só aparece quando o texto é grande (ver chat.js) */
+}
+
+/* Botões: 44 px de altura mínima para o dedo acertar no celular */
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--raio);
+  font: inherit;
+  cursor: pointer;
+}
+.botao-enviar {
+  border: none;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-weight: 600;
+}
+.botao-enviar:disabled { opacity: 0.5; cursor: not-allowed; }
+.botao-secundario {
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+/* Anexos: botão do clipe, arquivos escolhidos (antes de enviar) e arquivos dentro do balão */
+.botao-anexar {
+  width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.anexos-pendentes { flex-basis: 100%; }
+.anexos-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.anexo-pendente {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 2px 2px 6px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font-size: 0.85rem;
+}
+.anexo-pendente img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; }
+.anexo-pendente span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.anexo-pendente button { min-width: 44px; padding: 0; border: none; background: none; font-size: 1.2rem; }
+.anexos-aviso { margin: 6px 0 0; font-size: 0.8rem; color: var(--texto-suave); }
+.anexos-balao { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.anexos-balao:first-child { margin-top: 0; }
+.anexos-balao img { max-width: 100%; max-height: 240px; border-radius: 6px; display: block; }
+.anexo-pdf {
+  padding: 6px 10px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible { outline: 3px solid #4a90c2; outline-offset: 2px; }
+
+/* Texto só para leitores de tela (acessibilidade) */
+.so-leitor {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.aviso { text-align: center; color: var(--erro); }
+
+/* No celular estreito, esconde a frase do topo para caber o botão */
+@media (max-width: 420px) {
+  .marca-sub { display: none; }
+  .tela-equipe .marca-sub { display: block; } /* na equipe, o aviso de qual tela é fica sempre */
+}

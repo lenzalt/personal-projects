@@ -1,0 +1,237 @@
+"""
+Motor GEMINI da Dust AI (Google AI Studio, plano grátis).
+
+ATENÇÃO, PRIVACIDADE: no plano grátis, o Google usa o conteúdo das conversas
+para melhorar os produtos dele. Use só dados de TESTE, nunca orçamento de
+cliente real.
+
+Configuração (no arquivo .env):
+    MOTOR_IA=gemini
+    GEMINI_API_KEY=sua-chave-do-ai-studio
+    GEMINI_MODELO=gemini-3.5-flash        (opcional; este é o padrão)
+    GEMINI_RESERVA=gemini-3.5-flash-lite  (opcional; usado quando o principal falha ou demora)
+    OFICINA=exemplo                       (opcional; qual arquivo da pasta oficinas/ usar)
+
+Como funcionam as ferramentas (calculadora):
+    1. Mandamos a conversa + a lista de ferramentas para o Gemini.
+    2. Se ele precisa de uma conta, em vez de texto ele devolve um "pedido de
+       chamada" (ex.: calcular_orcamento com os dados preenchidos).
+    3. O nosso código faz a conta e devolve o resultado para ele.
+    4. Ele escreve a resposta final. (Pode repetir os passos 2 e 3 algumas vezes.)
+"""
+
+import os
+import re
+import time
+
+from google import genai
+from google.genai import errors, types
+
+from calculos.cadastro import carregar_oficina
+
+from .base import Mensagem, MotorIA, RespostaMotor, Tela
+from .ferramentas import FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, reais_sem_fonte
+from .instrucoes import montar_instrucoes
+
+MODELO_PADRAO = "gemini-3.5-flash"  # acerta mais que o lite e, com "pensar pouco", costuma responder mais rápido
+MODELO_RESERVA = "gemini-3.5-flash-lite"  # outra fila e outra cota no Google
+LIMITE_ESPERA_MS = 25_000  # passou disso, desiste e tenta o modelo reserva
+PAUSA_DO_PRINCIPAL_S = 60  # depois de uma falha, usa direto o reserva por este tempo
+MAXIMO_RODADAS = 5  # trava de segurança: no máximo 5 idas e voltas com a calculadora
+FALHAS_PASSAGEIRAS = (500, 502, 503, 504)  # Google fora do ar ou sobrecarregado por um instante
+TROCA_DE_MODELO = (429, *FALHAS_PASSAGEIRAS)  # cota esgotada ou fila cheia: o reserva tem as dele
+MARCA_MEMORIA = "Memória de cálculo (calculadora):"  # o chat.js guarda as contas no histórico com esta marca
+
+
+def _pediu_peso(falas_da_pessoa: str) -> bool:
+    """Na tela do cliente, a calculadora de peso só roda se ele falou em peso."""
+    return bool(re.search(r"\bpes[oa]|\bkg\b|quilo", falas_da_pessoa, re.IGNORECASE))
+
+
+def _demorou(erro: Exception) -> bool:
+    """O Google não respondeu dentro do LIMITE_ESPERA_MS. A biblioteca do Google usa um httpx
+    próprio (httpx2), por isso a conferência é pelo nome do erro."""
+    return isinstance(erro, TimeoutError) or "Timeout" in type(erro).__name__
+
+
+def _cita_medidas(texto: str) -> bool:
+    """Quem leu um desenho cita números dele (Ø50, 300 mm, 20 peças). Menos de dois = não leu."""
+    return len(re.findall(r"\d+(?:[.,]\d+)?", texto)) >= 2
+
+
+def _partes(mensagem: Mensagem) -> list[types.Part]:
+    """Texto e arquivos (foto, PDF) de uma mensagem, no formato do Gemini."""
+    partes = [types.Part(text=mensagem.texto)] if mensagem.texto.strip() else []
+    for anexo in mensagem.anexos:
+        partes.append(types.Part(text=f"[Arquivo enviado: {anexo.nome}]"))
+        partes.append(types.Part.from_bytes(data=anexo.conteudo, mime_type=anexo.tipo))
+    return partes
+
+
+class MotorGemini(MotorIA):
+    nome = "gemini"
+
+    def __init__(self) -> None:
+        chave = os.getenv("GEMINI_API_KEY", "").strip()
+        if not chave:
+            raise ValueError("Falta a GEMINI_API_KEY no arquivo .env.")
+        self.cliente = genai.Client(api_key=chave, http_options=types.HttpOptions(timeout=LIMITE_ESPERA_MS))
+        self.modelo = os.getenv("GEMINI_MODELO", MODELO_PADRAO).strip()
+        self.reserva = os.getenv("GEMINI_RESERVA", MODELO_RESERVA).strip()
+        self.principal_parado_ate = 0.0  # shortcut: vale só para este processo, basta com um servidor
+        self.nome_oficina = os.getenv("OFICINA", "exemplo").strip()
+        carregar_oficina(self.nome_oficina)  # confere o cadastro já ao ligar o servidor
+        # Cada tela tem as suas ferramentas (o cliente não tem a de orçamento).
+        self.ferramentas = {
+            tela: types.Tool(function_declarations=[
+                types.FunctionDeclaration(
+                    name=f.nome,
+                    description=f.descricao,
+                    parameters_json_schema=esquema_simples(f.entrada),
+                )
+                for f in lista
+            ])
+            for tela, lista in FERRAMENTAS_POR_TELA.items()
+        }
+
+    def _gerar(self, conversa: list, config: types.GenerateContentConfig):
+        """Pede a resposta ao Gemini: o modelo principal; se ele falhar, demorar ou estiver sem
+        cota, o reserva; e o reserva mais uma vez depois de 2 s. Depois de uma falha do principal,
+        pula ele por PAUSA_DO_PRINCIPAL_S (cada tentativa perdida custa segundos de espera)."""
+        if time.time() < getattr(self, "principal_parado_ate", 0):
+            modelos = [self.reserva, self.reserva]
+        else:
+            modelos = [self.modelo, self.reserva, self.reserva]
+        for i, modelo in enumerate(modelos):
+            try:
+                return self.cliente.models.generate_content(model=modelo, contents=conversa, config=config)
+            except Exception as erro:
+                passageira = _demorou(erro) or isinstance(erro, errors.APIError) and erro.code in TROCA_DE_MODELO
+                if not passageira or i == len(modelos) - 1:
+                    raise
+                print(f"[Dust AI] {modelo} falhou ({'demorou demais' if _demorou(erro) else erro.code}); "
+                      f"tentando {modelos[i + 1]}.")
+                if modelo == self.modelo != self.reserva:
+                    self.principal_parado_ate = time.time() + PAUSA_DO_PRINCIPAL_S
+                if modelos[i + 1] == modelo:
+                    time.sleep(2)
+
+    def responder(self, historico: list[Mensagem], tela: Tela = "cliente") -> RespostaMotor:
+        # Cadastro, instruções e glossário são lidos na hora: edições valem sem reiniciar.
+        oficina = carregar_oficina(self.nome_oficina)
+        config = types.GenerateContentConfig(
+            system_instruction=montar_instrucoes(oficina, tela),
+            tools=[self.ferramentas[tela]],
+            # Nós mesmos executamos as ferramentas (para guardar a memória de cálculo).
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            thinking_config=types.ThinkingConfig(thinking_level="low"),  # pensar pouco: bem mais rápido
+        )
+
+        # O Gemini chama o assistente de "model"; nós chamamos de "assistente".
+        conversa = [types.Content(role="user" if m.papel == "usuario" else "model", parts=_partes(m))
+                    for m in historico]
+
+        # Para a calculadora conferir que nenhum valor foi inventado pela IA.
+        falas_da_pessoa = "\n".join(m.texto for m in historico if m.papel == "usuario")
+
+        # Valores em R$ que a resposta pode ter: os ditos pela pessoa e os das contas da
+        # calculadora (as de mensagens anteriores vêm no histórico, depois da MARCA_MEMORIA).
+        memorias_anteriores = "\n".join(
+            "\n".join(m.texto.split(MARCA_MEMORIA)[1:]) for m in historico if m.papel == "assistente")
+        ja_avisou = False
+        ja_cobrou = False  # trava do "vou calcular" sem calcular (só na equipe)
+        calculou = False   # se calcular_orcamento rodou nesta resposta
+        ja_pediu_leitura = False  # trava do arquivo recebido sem dizer o que leu
+
+        permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
+        calculos: list[str] = []
+        try:
+            for _ in range(MAXIMO_RODADAS):
+                resposta = self._gerar(conversa, config)
+
+                chamadas = resposta.function_calls or []
+                if not chamadas:  # resposta final, em texto
+                    texto = (resposta.text or "").strip()
+                    if not texto:
+                        texto = "Não recebi resposta do Gemini. Tente reformular a pergunta."
+                    # Trava: nenhum valor em R$ pode sair sem ter vindo da calculadora ou da pessoa.
+                    inventados = reais_sem_fonte(texto, "\n".join([falas_da_pessoa, memorias_anteriores, *calculos]))
+                    if inventados and not ja_avisou:  # uma chance de refazer usando a calculadora
+                        ja_avisou = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] Sua resposta tem valores em R$ que não vieram "
+                            f"da calculadora: {', '.join(inventados)}. Refaça a resposta: use a ferramenta "
+                            "para calcular ou não escreva valores."))]))
+                        continue
+                    if inventados:
+                        print(f"[Dust AI] Valores inventados bloqueados: {inventados}")
+                        texto = "Não consegui fechar essa conta com segurança. Pode mandar os dados de novo?"
+                    # Trava: na equipe, resposta sem conta e sem pergunta costuma ser "vou calcular" e parar.
+                    if tela == "equipe" and not calculou and "?" not in texto and not ja_cobrou:
+                        ja_cobrou = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] Você não usou a calculadora nem perguntou nada. "
+                            "Se já tem os dados de um orçamento, chame calcular_orcamento agora. Se falta algo, "
+                            "pergunte o que falta. Se a pessoa não pediu orçamento, repita a sua resposta."))]))
+                        continue
+                    # Trava: chegou arquivo e a resposta não cita nenhuma medida = pulou a leitura.
+                    if historico[-1].anexos and not _cita_medidas(texto) and not ja_pediu_leitura:
+                        ja_pediu_leitura = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] A pessoa mandou um arquivo e você não disse o "
+                            "que leu nele. Refaça: comece pelo que leu (peça, material, medidas com os números, "
+                            "quantidade, tolerâncias, acabamento), peça confirmação e só depois pergunte o que "
+                            "falta. Se o arquivo não for foto nem desenho de peça, diga isso."))]))
+                        continue
+                    return RespostaMotor(texto=texto, calculos=calculos)
+
+                # Guarda o pedido do Gemini na conversa (inteiro, como ele mandou)...
+                conversa.append(resposta.candidates[0].content)
+                # ...executa cada ferramenta e devolve os resultados para ele.
+                partes = []
+                for chamada in chamadas:
+                    if tela == "cliente" and not _pediu_peso(falas_da_pessoa):
+                        # o cliente não pediu peso: a IA escolheria barra e sobremetal por conta própria
+                        resultado = ResultadoFerramenta(para_ia={"erro": (
+                            "O cliente não perguntou o peso. Não calcule. Responda com o que você leu "
+                            "e peça confirmação.")})
+                    elif chamada.name in permitidas:
+                        resultado = executar(chamada.name, dict(chamada.args or {}), oficina, falas_da_pessoa)
+                        calculou = calculou or chamada.name == "calcular_orcamento"
+                    else:  # a IA tentou uma ferramenta que esta tela não tem
+                        resultado = ResultadoFerramenta(para_ia={"erro": f"A ferramenta {chamada.name} não existe nesta tela."})
+                    if resultado.para_tela:
+                        calculos.append(resultado.para_tela)
+                    partes.append(types.Part.from_function_response(
+                        name=chamada.name, response=resultado.para_ia, id=chamada.id))
+                conversa.append(types.Content(role="user", parts=partes))
+
+        except errors.APIError as erro:
+            if erro.code in TROCA_DE_MODELO and calculos:  # a conta saiu; só o comentário falhou
+                return RespostaMotor(calculos=calculos, texto=(
+                    "A conta está pronta abaixo. O Google falhou na hora de eu escrever o comentário, "
+                    "mas os valores da calculadora estão completos."))
+            if erro.code == 429:
+                return RespostaMotor(calculos=calculos, texto=(
+                    "Atingi o limite gratuito de perguntas do Gemini por agora. "
+                    "Espere um minuto e tente de novo (o limite diário zera à meia-noite "
+                    "do horário do Pacífico, por volta das 5h em Brasília)."))
+            if erro.code in FALHAS_PASSAGEIRAS:  # já tentou de novo e o Google segue sobrecarregado
+                return RespostaMotor(calculos=calculos, texto=(
+                    "O serviço de IA do Google está sobrecarregado neste momento. "
+                    "Tente mandar a mensagem de novo em alguns segundos."))
+            if erro.code in (401, 403):
+                return RespostaMotor(texto="A chave do Gemini foi recusada. Confira a GEMINI_API_KEY no arquivo .env.")
+            raise  # outros erros: o servidor mostra a mensagem de falha padrão
+        except Exception as erro:
+            if not _demorou(erro):
+                raise
+            return RespostaMotor(calculos=calculos, texto=(
+                "O serviço de IA do Google está demorando demais agora. "
+                "Tente mandar a mensagem de novo em alguns segundos."))
+
+        return RespostaMotor(calculos=calculos, texto=(
+            "Não consegui terminar a conta. Confira os dados e tente de novo."))

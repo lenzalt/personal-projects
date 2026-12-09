@@ -142,6 +142,8 @@ class MotorGemini(MotorIA):
         ja_cobrou = False  # trava do "vou calcular" sem calcular (só na equipe)
         calculou = False   # se calcular_orcamento rodou nesta resposta
         ja_pediu_leitura = False  # trava do arquivo recebido sem dizer o que leu
+        ja_pediu_conferencia = False  # trava da pergunta sem a lista do que falta (só na equipe)
+        conferencia = None  # a última lista do que falta, feita pelo código
 
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
         calculos: list[str] = []
@@ -177,6 +179,17 @@ class MotorGemini(MotorIA):
                             "Se já tem os dados de um orçamento, chame calcular_orcamento agora. Se falta algo, "
                             "pergunte o que falta. Se a pessoa não pediu orçamento, repita a sua resposta."))]))
                         continue
+                    # Trava: na equipe, pergunta sem conta e sem conferir = a lista do que falta não aparece.
+                    # (Com arquivo novo, a IA primeiro confirma o que leu: aí não cobra a lista.)
+                    if (tela == "equipe" and not calculou and conferencia is None and "?" in texto
+                            and not historico[-1].anexos and not ja_pediu_conferencia):
+                        ja_pediu_conferencia = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] Se é um pedido de orçamento, antes de perguntar "
+                            "chame conferir_pedido com o que a pessoa já disse, para a lista do que falta "
+                            "aparecer na tela. Se a conversa não é um pedido de orçamento, repita a sua resposta."))]))
+                        continue
                     # Trava: chegou arquivo e a resposta não cita nenhuma medida = pulou a leitura.
                     if historico[-1].anexos and not _cita_medidas(texto) and not ja_pediu_leitura:
                         ja_pediu_leitura = True
@@ -187,7 +200,8 @@ class MotorGemini(MotorIA):
                             "quantidade, tolerâncias, acabamento), peça confirmação e só depois pergunte o que "
                             "falta. Se o arquivo não for foto nem desenho de peça, diga isso."))]))
                         continue
-                    return RespostaMotor(texto=texto, calculos=calculos, orcamentos=orcamentos)
+                    return RespostaMotor(texto=texto, calculos=calculos, orcamentos=orcamentos,
+                                         conferencia=None if calculou else conferencia)
 
                 # Guarda o pedido do Gemini na conversa (inteiro, como ele mandou)...
                 conversa.append(resposta.candidates[0].content)
@@ -208,6 +222,8 @@ class MotorGemini(MotorIA):
                         calculos.append(resultado.para_tela)
                     if resultado.orcamento:
                         orcamentos.append(resultado.orcamento)
+                    if resultado.conferencia:
+                        conferencia = resultado.conferencia
                     partes.append(types.Part.from_function_response(
                         name=chamada.name, response=resultado.para_ia, id=chamada.id))
                 conversa.append(types.Content(role="user", parts=partes))

@@ -12,7 +12,7 @@ from motor_ia.gemini import MotorGemini
 
 def test_cliente_so_tem_a_calculadora_de_peso():
     assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso"]
-    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento"}
+    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento", "conferir_pedido"}
 
 
 class _ModelsFalso:
@@ -95,10 +95,20 @@ def _motor_com_respostas(textos):
 def test_equipe_que_diz_feito_sem_calcular_recebe_aviso():
     from motor_ia.base import Mensagem
 
-    motor, pedidos = _motor_com_respostas(["Feito.", "Qual é o setup?"])
+    motor, pedidos = _motor_com_respostas(["Feito.", "Qual é o setup?", "Qual é o setup?"])
     resposta = motor.responder([Mensagem(papel="usuario", texto="5 pinos 1020")], "equipe")
     assert resposta.texto == "Qual é o setup?"
     assert "não usou a calculadora" in pedidos[1][-1].parts[0].text
+
+
+def test_equipe_que_pergunta_sem_conferir_recebe_aviso_uma_vez():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Qual é o setup?", "Qual é o setup do torno?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="5 pinos 1020")], "equipe")
+    assert resposta.texto == "Qual é o setup do torno?"
+    assert "conferir_pedido" in pedidos[1][-1].parts[0].text
+    assert len(pedidos) == 2  # avisa uma vez só, depois deixa passar
 
 
 def test_cliente_nao_recebe_o_aviso_de_calculadora():

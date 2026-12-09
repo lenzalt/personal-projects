@@ -91,6 +91,7 @@ class RespostaChat(BaseModel):
     resposta: str
     calculos: list[str]  # memórias de cálculo, escritas pela calculadora (não pela IA)
     orcamentos: list[dict]  # peça, quantidade e preços: viram proposta quando a equipe aprova
+    conferencia: dict | None = None  # o que o pedido já tem e o que falta (só na equipe)
     motor: str
 
 
@@ -110,7 +111,9 @@ def conversar(pedido: PedidoChat) -> RespostaChat:
     if REGISTRAR:
         registrar(pedido.historico, resposta, pedido.tela)
     return RespostaChat(resposta=resposta.texto, calculos=resposta.calculos,
-                        orcamentos=resposta.orcamentos if pedido.tela == "equipe" else [], motor=motor.nome)
+                        orcamentos=resposta.orcamentos if pedido.tela == "equipe" else [],
+                        conferencia=resposta.conferencia if pedido.tela == "equipe" else None,
+                        motor=motor.nome)
 
 
 # shortcut: a tela da equipe ainda não tem senha, então qualquer um que abrir /equipe pode

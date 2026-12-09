@@ -114,6 +114,32 @@ function adicionarMemoria(balao, calculo) {
   balao.appendChild(bloco);
 }
 
+// Bloco "Para orçar": o que o pedido já tem e o que falta (a lista vem do código, não da IA)
+function adicionarConferencia(balao, conferencia) {
+  const bloco = document.createElement("section");
+  bloco.className = "memoria-calculo conferencia";
+  bloco.setAttribute("aria-label", "O que falta para orçar");
+  const titulo = document.createElement("p");
+  titulo.className = "memoria-titulo";
+  titulo.textContent = "Para orçar · conferido pelo sistema";
+  bloco.append(titulo);
+  [["Falta", conferencia.falta, "falta"], ["Já tenho", conferencia.tenho, "tenho"]].forEach(([rotulo, itens, classe]) => {
+    if (!itens || !itens.length) return;
+    const subtitulo = document.createElement("p");
+    subtitulo.className = `conferencia-rotulo ${classe}`;
+    subtitulo.textContent = rotulo;
+    const lista = document.createElement("ul");
+    lista.className = classe;
+    itens.forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      lista.append(li);
+    });
+    bloco.append(subtitulo, lista);
+  });
+  balao.appendChild(bloco);
+}
+
 // --- Proposta: a equipe confere a conta, aprova e sai a página da proposta (PDF) ---
 
 function criarCampo(rotulo, nome, exemplo = "", multilinha = false) {
@@ -371,6 +397,7 @@ async function enviar(texto, anexos) {
     aguarde.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
     calculos.forEach((calculo) => adicionarMemoria(aguarde, calculo));
     (dados.orcamentos || []).forEach((orcamento) => adicionarAprovacao(aguarde, orcamento));
+    if (dados.conferencia) adicionarConferencia(aguarde, dados.conferencia);
   } catch (erro) {
     console.error(erro);
     // Tira a pergunta que falhou do histórico e devolve os arquivos, para poder tentar de novo

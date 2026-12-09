@@ -34,6 +34,7 @@ class ResultadoFerramenta:
     para_ia: dict[str, Any]          # o que a IA recebe de volta
     para_tela: str | None = None     # memória de cálculo mostrada à pessoa, exatamente como saiu do código
     orcamento: dict[str, Any] | None = None  # peça, quantidade e preços, para a proposta da equipe
+    conferencia: dict[str, list[str]] | None = None  # o que já tem e o que falta no pedido (equipe)
 
 
 # --- Formulários que a IA preenche -------------------------------------------
@@ -114,6 +115,32 @@ class EntradaOrcamento(BaseModel):
         default=None, description="Só se a pessoa informou uma margem diferente do cadastro.")
 
 
+class OperacaoConferencia(BaseModel):
+    maquina: str = Field(description="Chave da máquina no cadastro (ex.: torno_cnc) ou o nome dito pela pessoa.")
+    setup_horas: float | None = Field(default=None, ge=0, description="Só se a pessoa disse. Nunca estime.")
+    horas_por_peca: float | None = Field(default=None, ge=0, description="Só se a pessoa disse. Nunca estime.")
+    valor_hora: float | None = Field(default=None, description="Só se a pessoa disse o valor da hora.")
+
+
+class EntradaConferencia(Bruto):
+    """O que a pessoa já disse sobre o pedido. Deixe vazio o que ela não disse."""
+
+    material: str | None = Field(default=None, description=(
+        "Chave do material no cadastro (ex.: aco_1045) ou o nome dito pela pessoa. Vazio se ela não disse."))
+    forma: Literal["barra_redonda", "chapa_ou_bloco", "tubo_redondo", "peso_informado"] | None = Field(
+        default=None, description=(
+            "Só se a pessoa disse as medidas do BRUTO (a barra ou chapa comprada, com sobremetal) ou o "
+            "peso. Medida da peça pronta (ex.: \"Ø40 x 250 pronto\") NÃO é bruto: deixe forma e medidas vazias."))
+    descricao_peca: str | None = Field(default=None, description=(
+        "Qual é a peça, com as medidas que a pessoa deu (ex.: Flange inox 304, Eixo Ø40 x 250). "
+        "Preencha sempre que a pessoa disse o nome da peça."))
+    quantidade: int | None = Field(default=None, gt=0)
+    material_do_cliente: bool = Field(default=False, description="true se o cliente fornece o material.")
+    preco_kg: float | None = Field(default=None, description="Só se a pessoa disse o preço do kg.")
+    operacoes: list[OperacaoConferencia] = Field(default_factory=list, description=(
+        "Toda máquina ou operação que a pessoa citou (ex.: corte a plasma, furadeira), mesmo sem os tempos."))
+
+
 # --- Funções auxiliares ------------------------------------------------------
 
 def _n(valor: float) -> str:
@@ -140,6 +167,13 @@ MEDIDAS_POR_FORMA = {
     "chapa_ou_bloco": ("largura_mm", "espessura_mm", "comprimento_mm"),
     "tubo_redondo": ("diametro_externo_mm", "parede_mm", "comprimento_mm"),
     "peso_informado": ("peso_kg_por_peca",),
+}
+
+
+NOMES_MEDIDAS = {
+    "diametro_mm": "diâmetro", "comprimento_mm": "comprimento", "largura_mm": "largura",
+    "espessura_mm": "espessura", "diametro_externo_mm": "diâmetro externo", "parede_mm": "parede",
+    "peso_kg_por_peca": "peso por peça",
 }
 
 
@@ -219,6 +253,10 @@ def _so_disse_ferro(falas_da_pessoa: str) -> bool:
 
 
 def _descrever_bruto(bruto: Bruto, material: MaterialCadastro) -> str:
+    return f"{material.nome}, {_medidas_bruto(bruto)}"
+
+
+def _medidas_bruto(bruto: Bruto) -> str:
     if bruto.forma == "barra_redonda":
         medidas = f"barra redonda Ø{_n(bruto.diametro_mm)} x {_n(bruto.comprimento_mm)} mm"
     elif bruto.forma == "chapa_ou_bloco":
@@ -228,8 +266,8 @@ def _descrever_bruto(bruto: Bruto, material: MaterialCadastro) -> str:
         medidas = (f"tubo Ø{_n(bruto.diametro_externo_mm)} x {_n(bruto.parede_mm)} mm de parede "
                    f"x {_n(bruto.comprimento_mm)} mm")
     else:
-        medidas = "peso informado"
-    return f"{material.nome}, {medidas}"
+        medidas = f"{_n(bruto.peso_kg_por_peca)} kg por peça"
+    return medidas
 
 
 # --- O que cada ferramenta faz -----------------------------------------------
@@ -353,6 +391,66 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
     )
 
 
+def _conferir_pedido(entrada: EntradaConferencia, oficina: Oficina) -> ResultadoFerramenta:
+    """Lista o que o pedido já tem e o que falta para calcular_orcamento. Quem decide é o código."""
+    tenho: list[str] = []
+    falta: list[str] = []
+
+    if entrada.descricao_peca:
+        tenho.append(f"Peça: {entrada.descricao_peca}")
+    else:
+        falta.append("o que é a peça")
+    if entrada.quantidade:
+        tenho.append(f"Quantidade: {entrada.quantidade} pç")
+    else:
+        falta.append("quantidade")
+
+    if entrada.material_do_cliente:
+        tenho.append("Material: fornecido pelo cliente")
+    else:
+        cadastro = oficina.materiais.get(entrada.material or "")
+        if not entrada.material:
+            falta.append("material")
+        else:
+            tenho.append(f"Material: {cadastro.nome if cadastro else entrada.material}")
+            if cadastro is None and entrada.preco_kg is None:
+                falta.append(f"preço do kg de {entrada.material} (não está no cadastro)")
+        if entrada.forma is None:
+            falta.append("medidas do bruto (barra, chapa, tubo) ou o peso por peça")
+        else:
+            faltando = [NOMES_MEDIDAS[c] for c in MEDIDAS_POR_FORMA[entrada.forma] if getattr(entrada, c) is None]
+            if faltando:
+                falta.append(f"bruto: {', '.join(faltando)}")
+            else:
+                tenho.append(f"Bruto: {_medidas_bruto(entrada)}")
+
+    if not entrada.operacoes:
+        falta.append("operações: máquina, setup e horas por peça")
+    for o in entrada.operacoes:
+        maquina = oficina.maquinas.get(o.maquina)
+        nome = maquina.nome if maquina else o.maquina.replace("_", " ")
+        faltando = [nome_campo for nome_campo, vazio in (
+            ("setup", o.setup_horas is None),
+            ("horas por peça", o.horas_por_peca is None),
+            ("valor da hora (máquina fora do cadastro)", maquina is None and o.valor_hora is None),
+        ) if vazio]
+        if faltando:
+            falta.append(f"{nome}: {', '.join(faltando)}")
+        else:
+            tenho.append(f"{nome}: setup {_n(o.setup_horas)} h + {_n(o.horas_por_peca)} h por peça")
+
+    return ResultadoFerramenta(
+        para_ia={
+            "falta": falta,
+            "ja_tem": tenho,
+            "aviso": ("Esta lista já aparece na tela para a pessoa. Se falta algo, pergunte tudo o que "
+                      "falta numa mensagem só e curta, sem repetir a lista. Se não falta nada, chame "
+                      "calcular_orcamento agora."),
+        },
+        conferencia={"tenho": tenho, "falta": falta},
+    )
+
+
 # --- Lista de ferramentas e quem executa -------------------------------------
 
 @dataclass(frozen=True)
@@ -379,6 +477,14 @@ FERRAMENTAS = [
                    "a quantidade e, para cada operação, a máquina, o setup e as horas por peça."),
         entrada=EntradaOrcamento,
         funcao=_calcular_orcamento,
+    ),
+    Ferramenta(
+        nome="conferir_pedido",
+        descricao=("Confere um pedido de orçamento incompleto: mostra na tela da equipe o que já foi dito "
+                   "e o que falta. Chame ANTES de perguntar dados que faltam para o orçamento, com o que "
+                   "a pessoa já disse (deixe vazio o que ela não disse; nunca estime)."),
+        entrada=EntradaConferencia,
+        funcao=_conferir_pedido,
     ),
 ]
 

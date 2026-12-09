@@ -135,6 +135,13 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.conferencia-rotulo { margin: 8px 0 2px; font-size: 0.9rem; font-weight: 600; }
+.conferencia-rotulo.falta { color: var(--erro); }
+.conferencia ul { margin: 0; padding: 0; list-style: none; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.conferencia li { position: relative; padding-left: 1.4em; overflow-wrap: anywhere; }
+.conferencia li::before { position: absolute; left: 0; content: "○" / ""; color: var(--erro); }
+.conferencia ul.tenho li { color: var(--texto-suave); }
+.conferencia ul.tenho li::before { content: "✓" / ""; color: var(--texto-suave); }
 
 /* ---- Caixa de escrever ---- */
 .composicao {

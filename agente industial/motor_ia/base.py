@@ -67,6 +67,8 @@ class RespostaMotor(BaseModel):
     calculos: list[str] = Field(default_factory=list)
     # Orçamentos calculados (peça, quantidade, preços): viram proposta quando a equipe aprova.
     orcamentos: list[dict] = Field(default_factory=list)
+    # O que o pedido já tem e o que falta (só na equipe, quando ainda não deu para calcular).
+    conferencia: dict | None = None
 
 
 class MotorIA(ABC):

@@ -190,3 +190,29 @@ def test_so_ferro_pede_para_confirmar_o_material():
     assert "ferro fundido" in r.para_ia["erro"]
     respondeu = "peso de um tarugo de ferro Ø60 x 200\naço 1020"
     assert "erro" not in executar("calcular_peso", peso, OFICINA, falas_da_pessoa=respondeu).para_ia
+
+
+def test_conferir_pedido_lista_o_que_falta():
+    r = executar("conferir_pedido", {
+        "descricao_peca": "Eixo 1045", "material": "aco_1045", "forma": "barra_redonda", "diametro_mm": 50.8,
+        "operacoes": [{"maquina": "torno_cnc", "setup_horas": 1.5}, {"maquina": "retifica_cilindrica"}],
+    }, OFICINA)
+    assert r.conferencia["falta"] == [
+        "quantidade",
+        "bruto: comprimento",
+        "Torno CNC: horas por peça",
+        "retifica cilindrica: setup, horas por peça, valor da hora (máquina fora do cadastro)",
+    ]
+    assert "Material: Aço SAE 1045" in r.conferencia["tenho"]
+
+
+def test_conferir_pedido_completo_nao_falta_nada():
+    r = executar("conferir_pedido", {**EIXO, "material": "aco_1045", "forma": "barra_redonda",
+                                     "diametro_mm": 50.8, "comprimento_mm": 505}, OFICINA)
+    assert r.conferencia["falta"] == []
+    assert "Bruto: barra redonda Ø50,8 x 505 mm" in r.conferencia["tenho"]
+
+
+def test_conferir_material_fora_do_cadastro_pede_preco():
+    r = executar("conferir_pedido", {"material": "Aço 52100", "material_do_cliente": False}, OFICINA)
+    assert "preço do kg de Aço 52100 (não está no cadastro)" in r.conferencia["falta"]

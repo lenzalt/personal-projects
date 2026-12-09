@@ -68,6 +68,10 @@ The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can al
 - DWG and STEP files can't be read (export them as PDF).
 - Files are not saved: the conversation log only keeps the name and the size.
 
+## What is still missing in a request
+
+On the shop team screen, when a quote request is incomplete, Dust AI shows a **"Para orçar"** block with what it already has and what is missing (raw stock sizes, setup and hours per part for each machine, price per kg of a material outside the list...). The AI only writes down what the person said; the code decides what is missing. If the AI tries to ask questions without checking the request first, the code sends it back once to check.
+
 ## Approving a quote and making the proposal
 
 On the shop team screen, every quote from the calculator gets an **"Aprovar e gerar proposta"** button. The team fills in the customer, delivery time and payment terms (required) and notes (optional) and the proposal opens in its own page, with a button to save it as a PDF (the browser's print).

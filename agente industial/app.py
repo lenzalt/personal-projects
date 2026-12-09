@@ -16,10 +16,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
+import propostas
+from calculos.cadastro import carregar_oficina
 from motor_ia import Mensagem, RespostaMotor, Tela, escolher_motor
 from motor_ia.base import MAXIMO_ANEXOS_POR_CONVERSA
 
@@ -88,6 +90,7 @@ class PedidoChat(BaseModel):
 class RespostaChat(BaseModel):
     resposta: str
     calculos: list[str]  # memórias de cálculo, escritas pela calculadora (não pela IA)
+    orcamentos: list[dict]  # peça, quantidade e preços: viram proposta quando a equipe aprova
     motor: str
 
 
@@ -106,7 +109,25 @@ def conversar(pedido: PedidoChat) -> RespostaChat:
 
     if REGISTRAR:
         registrar(pedido.historico, resposta, pedido.tela)
-    return RespostaChat(resposta=resposta.texto, calculos=resposta.calculos, motor=motor.nome)
+    return RespostaChat(resposta=resposta.texto, calculos=resposta.calculos,
+                        orcamentos=resposta.orcamentos if pedido.tela == "equipe" else [], motor=motor.nome)
+
+
+# shortcut: a tela da equipe ainda não tem senha, então qualquer um que abrir /equipe pode
+# aprovar propostas e o preço vem do navegador; com login, aprovar pelo número da conta guardada.
+@app.post("/api/propostas")
+def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
+    oficina = carregar_oficina(os.getenv("OFICINA", "exemplo").strip())
+    proposta = propostas.salvar(pedido, oficina)
+    return {"numero": proposta.numero, "endereco": f"/proposta/{proposta.numero}"}
+
+
+@app.get("/proposta/{numero}", response_class=HTMLResponse)
+def ver_proposta(numero: int) -> str:
+    proposta = propostas.buscar(numero)
+    if proposta is None:
+        raise HTTPException(status_code=404, detail="Proposta não encontrada.")
+    return propostas.pagina(proposta)
 
 
 @app.get("/api/status")

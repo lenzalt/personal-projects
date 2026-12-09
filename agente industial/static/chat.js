@@ -114,6 +114,108 @@ function adicionarMemoria(balao, calculo) {
   balao.appendChild(bloco);
 }
 
+// --- Proposta: a equipe confere a conta, aprova e sai a página da proposta (PDF) ---
+
+function criarCampo(rotulo, nome, exemplo = "", multilinha = false) {
+  const label = document.createElement("label");
+  label.className = "campo-proposta";
+  const texto = document.createElement("span");
+  texto.textContent = rotulo;
+  const entrada = document.createElement(multilinha ? "textarea" : "input");
+  entrada.name = nome;
+  entrada.maxLength = multilinha ? 1000 : 200;
+  if (multilinha) entrada.rows = 2;
+  else entrada.dataset.obrigatorio = rotulo;  // cliente, prazo e pagamento; o servidor confere de novo
+  entrada.placeholder = exemplo;
+  label.append(texto, entrada);
+  return label;
+}
+
+function adicionarAprovacao(balao, orcamento) {
+  const area = document.createElement("div");
+  area.className = "aprovar";
+  const abrir = document.createElement("button");
+  abrir.type = "button";
+  abrir.className = "botao-secundario";
+  abrir.textContent = "Aprovar e gerar proposta";
+  area.append(abrir);
+  balao.append(area);
+
+  abrir.addEventListener("click", () => {
+    const form = document.createElement("form");
+    form.className = "form-proposta";
+    form.noValidate = true;  // a própria tela explica o que falta, em vez do balão do navegador
+    const dica = document.createElement("p");
+    dica.className = "dica-proposta";
+    dica.setAttribute("aria-live", "polite");
+    dica.textContent = "Preço e quantidade vêm da calculadora. Só as observações são opcionais.";
+    const botoes = document.createElement("div");
+    botoes.className = "botoes-proposta";
+    const gerar = document.createElement("button");
+    gerar.type = "submit";
+    gerar.className = "botao-enviar";
+    gerar.textContent = "Gerar proposta";
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "botao-secundario";
+    cancelar.textContent = "Cancelar";
+    botoes.append(gerar, cancelar);
+    form.append(dica, criarCampo("Cliente", "cliente", "Ex.: Metalúrgica Silva Ltda."),
+      criarCampo("Prazo de entrega", "prazo", "Ex.: 15 dias úteis após o pedido"),
+      criarCampo("Pagamento", "pagamento", "Ex.: 28 dias, boleto"),
+      criarCampo("Observações", "observacoes", "", true), botoes);
+    area.replaceChildren(form);
+    form.querySelector("input").focus();
+
+    cancelar.addEventListener("click", () => area.replaceChildren(abrir));
+    form.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      const vazios = [...form.querySelectorAll("[data-obrigatorio]")].filter((c) => !c.value.trim());
+      form.querySelectorAll("[data-obrigatorio]").forEach((c) => c.setAttribute("aria-invalid", vazios.includes(c)));
+      if (vazios.length) {
+        const nomes = vazios.map((c) => c.dataset.obrigatorio);
+        const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}` : nomes[0];
+        dica.textContent = `Falta preencher: ${lista}. Escreva no campo marcado em vermelho e clique em "Gerar proposta" de novo.`;
+        dica.classList.add("erro-proposta");
+        vazios[0].focus();
+        return;
+      }
+      gerar.disabled = true;
+      const campos = Object.fromEntries(new FormData(form));
+      try {
+        const resposta = await fetch("/api/propostas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ item: orcamento, ...campos }),
+        });
+        if (resposta.status === 422) {
+          gerar.disabled = false;
+          dica.textContent = "Algum campo está vazio ou grande demais. Confira cliente, prazo e pagamento e clique em \"Gerar proposta\" de novo.";
+          dica.classList.add("erro-proposta");
+          return;
+        }
+        if (!resposta.ok) throw new Error(`Servidor respondeu ${resposta.status}`);
+        const dados = await resposta.json();
+        const pronto = document.createElement("p");
+        pronto.className = "proposta-pronta";
+        const link = document.createElement("a");
+        link.href = dados.endereco;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = `Abrir proposta nº ${String(dados.numero).padStart(4, "0")} (salvar em PDF)`;
+        pronto.append("Proposta aprovada. ", link);
+        area.replaceChildren(pronto);
+        link.focus();
+      } catch (erro) {
+        console.error(erro);
+        gerar.disabled = false;
+        dica.textContent = "Não consegui falar com o servidor da Dust. Confira se ele está ligado e clique em \"Gerar proposta\" de novo.";
+        dica.classList.add("erro-proposta");
+      }
+    });
+  });
+}
+
 // --- Anexos (foto e PDF) -----------------------------------------------------
 
 function paraBase64(blob) {
@@ -268,6 +370,7 @@ async function enviar(texto, anexos) {
     aguarde.classList.remove("digitando");
     aguarde.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
     calculos.forEach((calculo) => adicionarMemoria(aguarde, calculo));
+    (dados.orcamentos || []).forEach((orcamento) => adicionarAprovacao(aguarde, orcamento));
   } catch (erro) {
     console.error(erro);
     // Tira a pergunta que falhou do histórico e devolve os arquivos, para poder tentar de novo

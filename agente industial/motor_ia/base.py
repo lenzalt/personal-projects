@@ -65,6 +65,8 @@ class RespostaMotor(BaseModel):
     texto: str
     # Memórias de cálculo exatamente como a calculadora escreveu (a IA não redigita números).
     calculos: list[str] = Field(default_factory=list)
+    # Orçamentos calculados (peça, quantidade, preços): viram proposta quando a equipe aprova.
+    orcamentos: list[dict] = Field(default_factory=list)
 
 
 class MotorIA(ABC):

@@ -145,6 +145,7 @@ class MotorGemini(MotorIA):
 
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
         calculos: list[str] = []
+        orcamentos: list[dict] = []
         try:
             for _ in range(MAXIMO_RODADAS):
                 resposta = self._gerar(conversa, config)
@@ -186,7 +187,7 @@ class MotorGemini(MotorIA):
                             "quantidade, tolerâncias, acabamento), peça confirmação e só depois pergunte o que "
                             "falta. Se o arquivo não for foto nem desenho de peça, diga isso."))]))
                         continue
-                    return RespostaMotor(texto=texto, calculos=calculos)
+                    return RespostaMotor(texto=texto, calculos=calculos, orcamentos=orcamentos)
 
                 # Guarda o pedido do Gemini na conversa (inteiro, como ele mandou)...
                 conversa.append(resposta.candidates[0].content)
@@ -205,22 +206,24 @@ class MotorGemini(MotorIA):
                         resultado = ResultadoFerramenta(para_ia={"erro": f"A ferramenta {chamada.name} não existe nesta tela."})
                     if resultado.para_tela:
                         calculos.append(resultado.para_tela)
+                    if resultado.orcamento:
+                        orcamentos.append(resultado.orcamento)
                     partes.append(types.Part.from_function_response(
                         name=chamada.name, response=resultado.para_ia, id=chamada.id))
                 conversa.append(types.Content(role="user", parts=partes))
 
         except errors.APIError as erro:
             if erro.code in TROCA_DE_MODELO and calculos:  # a conta saiu; só o comentário falhou
-                return RespostaMotor(calculos=calculos, texto=(
+                return RespostaMotor(calculos=calculos, orcamentos=orcamentos, texto=(
                     "A conta está pronta abaixo. O Google falhou na hora de eu escrever o comentário, "
                     "mas os valores da calculadora estão completos."))
             if erro.code == 429:
-                return RespostaMotor(calculos=calculos, texto=(
+                return RespostaMotor(calculos=calculos, orcamentos=orcamentos, texto=(
                     "Atingi o limite gratuito de perguntas do Gemini por agora. "
                     "Espere um minuto e tente de novo (o limite diário zera à meia-noite "
                     "do horário do Pacífico, por volta das 5h em Brasília)."))
             if erro.code in FALHAS_PASSAGEIRAS:  # já tentou de novo e o Google segue sobrecarregado
-                return RespostaMotor(calculos=calculos, texto=(
+                return RespostaMotor(calculos=calculos, orcamentos=orcamentos, texto=(
                     "O serviço de IA do Google está sobrecarregado neste momento. "
                     "Tente mandar a mensagem de novo em alguns segundos."))
             if erro.code in (401, 403):
@@ -229,9 +232,9 @@ class MotorGemini(MotorIA):
         except Exception as erro:
             if not _demorou(erro):
                 raise
-            return RespostaMotor(calculos=calculos, texto=(
+            return RespostaMotor(calculos=calculos, orcamentos=orcamentos, texto=(
                 "O serviço de IA do Google está demorando demais agora. "
                 "Tente mandar a mensagem de novo em alguns segundos."))
 
-        return RespostaMotor(calculos=calculos, texto=(
+        return RespostaMotor(calculos=calculos, orcamentos=orcamentos, texto=(
             "Não consegui terminar a conta. Confira os dados e tente de novo."))

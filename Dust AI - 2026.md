@@ -32,8 +32,10 @@ AI models are great at understanding text and images, but they can make mistakes
 
 - Chat with a warm tone for customers and a direct tone for the shop team.
 - Read photos (JPG, PNG, WebP) and PDF drawings. It always starts by saying what it read, so the person can confirm it. You can also paste an image straight into the chat.
-- Calculate the weight of bars, tubes and blocks in many materials.
+- Calculate the weight of bars, tubes and blocks in 26 materials, including plastics like acetal, nylon and PTFE. It also understands the names people use in the shop, like "teflon" or "inox alimentício".
 - Build a full quote for the shop team, step by step.
+- Turn an approved quote into a proposal page that can be saved as a PDF and sent to the customer. It only shows the selling price, never the costs.
+- Show similar jobs the shop already approved (same material and close sizes), so the team can compare prices.
 - Answer technical questions like "what is P20 steel?" or "what does h7 mean?", using a glossary of shop-floor terms I put together, without pushing the person to ask for a quote.
 
 ## How I stop the AI from making things up
@@ -44,6 +46,8 @@ My most important rule for this project is: **nothing invented**. These are some
 - If the AI changes a value from the shop's settings (like the price of a machine hour), that number has to appear in what the person wrote. If not, the calculator refuses it.
 - When someone sends a file, the answer has to say what was read, with the numbers, before asking anything else.
 - On the customer screen, the weight is only calculated if the customer asks for it.
+- If someone only says "ferro", Dust AI has to ask if it is carbon steel or cast iron before calculating, because the weight changes.
+- If a material isn't in the shop's list, Dust AI can't swap it for a similar one. It has to ask for the price per kg.
 - If Google's AI is too slow or overloaded, Dust AI switches to a backup model on its own.
 
 ## Technologies I used
@@ -51,7 +55,7 @@ My most important rule for this project is: **nothing invented**. These are some
 - **Python** with **FastAPI** (web server) and **Pydantic** (data checking)
 - **Google Gemini** (`gemini-3.5-flash`, with `gemini-3.5-flash-lite` as a backup), on the free plan
 - **HTML, CSS and JavaScript** for the chat screen, designed for phones first
-- **pytest**: 56 automated tests for the calculator, the tools, the instructions and the screens
+- **pytest**: 68 automated tests for the calculator, the tools, the instructions and the screens
 - One settings file per shop, in **TOML** format
 
 I built it with the help of Claude Code, an AI coding assistant. I made the product decisions, set the rules and tested the answers myself.
@@ -83,7 +87,7 @@ Dust AI is still a prototype. It runs on my computer and hasn't been used by a r
 1. My first test with a real machine shop
 2. A technical advisor for customers, with ideas to make a part cheaper
 3. A visual identity for Dust AI
-4. Quotes as PDFs, ready to send
+4. A clear list of what is still missing in a request
 5. Saving the conversation history
-6. A bigger knowledge base (old quotes and similar jobs)
+6. A bigger knowledge base
 7. WhatsApp integration

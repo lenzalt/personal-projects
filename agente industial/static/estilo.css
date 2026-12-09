@@ -233,3 +233,22 @@ button {
   .marca-sub { display: none; }
   .tela-equipe .marca-sub { display: block; } /* na equipe, o aviso de qual tela é fica sempre */
 }
+
+/* Aprovar orçamento e gerar proposta (só na tela da equipe) */
+.aprovar { margin-top: 12px; white-space: normal; }
+.form-proposta { display: grid; gap: 10px; }
+.dica-proposta { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.erro-proposta { color: var(--erro); }
+.campo-proposta [aria-invalid="true"] { border: 2px solid var(--erro); }
+.campo-proposta { display: grid; gap: 4px; font-size: 0.9rem; }
+.campo-proposta input,
+.campo-proposta textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font: inherit;
+}
+.botoes-proposta { display: flex; gap: 8px; flex-wrap: wrap; }
+.proposta-pronta { margin: 0; }
+.proposta-pronta a { color: var(--destaque); font-weight: 600; }

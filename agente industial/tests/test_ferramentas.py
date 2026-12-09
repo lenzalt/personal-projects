@@ -65,6 +65,30 @@ def test_maquina_fora_do_cadastro_com_valor_dito_funciona():
     assert "erro" not in executar("calcular_orcamento", pedido, OFICINA).para_ia
 
 
+AÇO_52100 = {"material": "Aço 52100", "densidade_parecida": "aco_carbono",
+             "forma": "barra_redonda", "diametro_mm": 50.8, "comprimento_mm": 505}
+
+
+def test_material_fora_do_cadastro_sem_preco_pede_o_preco():
+    r = executar("calcular_orcamento", {**EIXO, "materiais": [AÇO_52100]}, OFICINA)
+    assert "pergunte à pessoa o preço do kg" in r.para_ia["erro"]
+
+
+def test_material_fora_do_cadastro_sem_densidade_nao_vira_outro():
+    r = executar("calcular_peso", {"material": "Aço 52100", "forma": "barra_redonda",
+                                    "diametro_mm": 50, "comprimento_mm": 300}, OFICINA)
+    assert "não troque por um parecido" in r.para_ia["erro"]
+
+
+def test_material_fora_do_cadastro_com_preco_dito_funciona():
+    pedido = {**EIXO, "materiais": [{**AÇO_52100, "preco_kg": 22}]}
+    r = executar("calcular_orcamento", pedido, OFICINA, falas_da_pessoa="aço 52100 a R$ 22 o kg")
+    assert "erro" not in r.para_ia
+    assert "Aço 52100 (fora do cadastro)" in r.para_tela
+    # o mesmo bruto do eixo (8,035 kg) com o preço dito: 8,035 × 1,05 × 22 × 20 = R$ 3.712,17
+    assert "R$ 3.712,17" in r.para_tela
+
+
 RETIFICA = {**EIXO, "operacoes": [{"maquina": "Retífica cilíndrica", "setup_horas": 0.5,
                                    "horas_por_peca": 0.2, "valor_hora": 120}]}
 
@@ -158,3 +182,11 @@ def test_trava_pega_preco_inventado_pela_ia():
     assert reais_sem_fonte("Total R$ 345,25 (R$ 69,05 por peça), zincagem R$ 1,50, frete R$ 1.200,00.",
                            memoria + falas) == []
     assert reais_sem_fonte("Sem valores aqui.", "") == []
+
+
+def test_so_ferro_pede_para_confirmar_o_material():
+    peso = {"material": "aco_1020", "forma": "barra_redonda", "diametro_mm": 60, "comprimento_mm": 200}
+    r = executar("calcular_peso", peso, OFICINA, falas_da_pessoa="peso de um tarugo de ferro Ø60 x 200")
+    assert "ferro fundido" in r.para_ia["erro"]
+    respondeu = "peso de um tarugo de ferro Ø60 x 200\naço 1020"
+    assert "erro" not in executar("calcular_peso", peso, OFICINA, falas_da_pessoa=respondeu).para_ia

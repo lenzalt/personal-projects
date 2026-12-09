@@ -68,6 +68,16 @@ The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can al
 - DWG and STEP files can't be read (export them as PDF).
 - Files are not saved: the conversation log only keeps the name and the size.
 
+## Approving a quote and making the proposal
+
+On the shop team screen, every quote from the calculator gets an **"Aprovar e gerar proposta"** button. The team fills in the customer, delivery time and payment terms (required) and notes (optional) and the proposal opens in its own page, with a button to save it as a PDF (the browser's print).
+
+- Price and quantity come from the calculator and can't be edited in the form: to change them, redo the calculation in the chat.
+- The proposal only shows the selling price. Costs, margin and machine rates stay inside the shop.
+- Each approved proposal gets a number and is saved in `registros/propostas.jsonl` (only on this computer, not on GitHub).
+- How long the price is valid comes from the shop settings (`validade_proposta_dias`).
+- **Similar past jobs:** when a new quote has the same material and shape as an approved proposal, with sizes up to 25% different, the calculation shows up to 3 of them ("Trabalhos parecidos já aprovados"), so the team can compare prices. The code finds them, not the AI, and the new price doesn't change.
+
 ## How it is organized
 
 | File / folder | What it does |
@@ -80,6 +90,7 @@ The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can al
 | `motor_ia/ferramentas.py` | The tools the AI can call (weight and quote): the form it fills in and the code that calculates. |
 | `motor_ia/__init__.py` | Chooses the engine from the `MOTOR_IA` value in `.env`. |
 | `calculos/` | Calculator: material weight (`peso.py`, `materiais.py`), quote with step-by-step calculation (`orcamento.py`) and reading the shop settings (`cadastro.py`). |
+| `propostas.py` | Approved proposals: saves them with a number and builds the proposal page (`static/proposta.css`). |
 | `oficinas/` | Settings for each shop (`exemplo.toml`: fictitious values). |
 | `tests/` | Automated tests (calculator, tools, instructions and screens): `.venv\Scripts\python -m pytest` |
 | `static/` | The screen: `index.html`, `estilo.css`, `chat.js`. |
@@ -98,7 +109,7 @@ The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can al
 6. ~~Read photos and drawings (images and PDF)~~
 7. Technical advisor for customers + ideas to make a part cheaper
 8. Dust AI visual identity
-9. Quote as a PDF, ready to send
+9. ~~Quote as a PDF, ready to send~~ (approve + proposal page)
 10. Saved conversation history
 11. Bigger knowledge base / RAG (old quotes, similar jobs)
 12. WhatsApp

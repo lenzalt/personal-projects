@@ -52,6 +52,7 @@ Como ler: **termo** (outros nomes): o que é. Orçamento: o que muda no custo.
 - **UHMW** (polietileno de ultra-alto peso molecular): guias e chapas de desgaste, baixo atrito.
 - **PTFE** (teflon): resiste a químicos e calor, baixo atrito; é mole e deforma sob carga.
 - **Celeron** (fenolite com tecido): isolante; buchas e engrenagens silenciosas.
+- **Apelidos de material**: "ferro" (barra de ferro, ferro redondo) quase sempre é aço carbono comum, como o 1020, mas pode ser ferro fundido: confirme. "Acetal" ou "delrin" = poliacetal. "Náilon" ou "nylon" = tecnil. "Teflon" = PTFE. "Inox alimentício" = 304. "Inox naval" = 316. "Alumínio naval" = 5052. Se a pessoa disser só "aço", "inox" ou "alumínio", pergunte qual.
 
 **Usinagem**
 - **Torneamento** (torno mecânico ou convencional, torno CNC): a peça gira; faz peças redondas como eixos, buchas, flanges e pinos.

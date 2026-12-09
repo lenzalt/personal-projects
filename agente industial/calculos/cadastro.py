@@ -42,6 +42,7 @@ class Oficina(BaseModel):
     impostos_percentual: float = Field(ge=0, lt=100)
     margem_percentual: float = Field(ge=0, lt=100)
     perda_percentual: float = Field(default=0, ge=0, lt=100)
+    validade_proposta_dias: int = Field(default=15, gt=0)  # quanto tempo o preço da proposta vale
     maquinas: dict[str, Maquina]
     materiais: dict[str, MaterialCadastro]
 

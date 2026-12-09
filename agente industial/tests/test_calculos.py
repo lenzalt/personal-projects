@@ -32,6 +32,11 @@ def test_peso_tubo_60_parede_5_por_1m_aco():
     assert peso_tubo_redondo("aco_carbono", 60, 5, 1000) == pytest.approx(6.782, abs=0.001)
 
 
+def test_peso_barra_redonda_50x300_poliacetal():
+    # 589.048,6 mm³  ×  1,41 ÷ 1.000.000  = 0,831 kg
+    assert peso_barra_redonda("poliacetal", 50, 300) == pytest.approx(0.831, abs=0.001)
+
+
 def test_peso_aluminio_e_mais_leve_que_aco():
     assert peso_barra_redonda("aluminio", 50, 300) < peso_barra_redonda("aco_carbono", 50, 300)
 

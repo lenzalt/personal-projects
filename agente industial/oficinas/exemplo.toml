@@ -16,6 +16,7 @@ regime_tributario = "Simples Nacional"
 impostos_percentual = 12            # % sobre o preço de venda
 margem_percentual = 20              # % sobre o preço de venda (padrão; pode mudar por orçamento)
 perda_percentual = 5                # sobra de material, corte de serra, retalho (padrão)
+validade_proposta_dias = 15         # quantos dias o preço da proposta vale
 
 
 # --- Máquinas e mão de obra: valor da hora (R$/h) ----------------------------
@@ -64,8 +65,9 @@ valor_hora = 70.00
 
 # --- Materiais: preço do kg (R$/kg) ------------------------------------------
 # "densidade" diz qual densidade usar para calcular o peso
-# (opções em calculos/materiais.py: aco_carbono, inox_304, inox_316,
-#  aluminio, latao, bronze, cobre, poliamida).
+# (opções em calculos/materiais.py: aco_carbono, inox_304, inox_316, inox_420,
+#  aluminio, aluminio_7075, latao, bronze, cobre, ferro_fundido_cinzento,
+#  ferro_fundido_nodular, poliamida, poliacetal, ptfe, uhmw, celeron).
 
 [materiais.aco_1020]
 nome = "Aço SAE 1020"
@@ -81,6 +83,11 @@ preco_kg = 9.50
 nome = "Aço SAE 4140"
 densidade = "aco_carbono"
 preco_kg = 16.00
+
+[materiais.aco_4340]
+nome = "Aço SAE 4340"
+densidade = "aco_carbono"
+preco_kg = 18.00
 
 [materiais.aco_8620]
 nome = "Aço SAE 8620 (cementação)"
@@ -118,22 +125,77 @@ nome = "Inox 316"
 densidade = "inox_316"
 preco_kg = 45.00
 
+[materiais.inox_420]
+nome = "Inox 420 (temperável)"
+densidade = "inox_420"
+preco_kg = 30.00
+
 [materiais.aluminio_6351]
 nome = "Alumínio 6351"
 densidade = "aluminio"
 preco_kg = 38.00
+
+[materiais.aluminio_6061]
+nome = "Alumínio 6061"
+densidade = "aluminio"
+preco_kg = 36.00
+
+[materiais.aluminio_7075]
+nome = "Alumínio 7075"
+densidade = "aluminio_7075"
+preco_kg = 70.00
+
+[materiais.aluminio_5052]
+nome = "Alumínio 5052 (chapa)"
+densidade = "aluminio"
+preco_kg = 40.00
 
 [materiais.latao]
 nome = "Latão"
 densidade = "latao"
 preco_kg = 55.00
 
+[materiais.cobre]
+nome = "Cobre"
+densidade = "cobre"
+preco_kg = 70.00
+
 [materiais.bronze_tm23]
 nome = "Bronze TM-23"
 densidade = "bronze"
 preco_kg = 75.00
 
+[materiais.ferro_fundido_cinzento]
+nome = "Ferro fundido cinzento (FC)"
+densidade = "ferro_fundido_cinzento"
+preco_kg = 14.00
+
+[materiais.ferro_fundido_nodular]
+nome = "Ferro fundido nodular (FE)"
+densidade = "ferro_fundido_nodular"
+preco_kg = 16.00
+
 [materiais.tecnil]
 nome = "Tecnil (poliamida, nylon)"
 densidade = "poliamida"
 preco_kg = 60.00
+
+[materiais.poliacetal]
+nome = "Poliacetal (POM, delrin)"
+densidade = "poliacetal"
+preco_kg = 55.00
+
+[materiais.ptfe]
+nome = "PTFE (teflon)"
+densidade = "ptfe"
+preco_kg = 120.00
+
+[materiais.uhmw]
+nome = "UHMW (polietileno)"
+densidade = "uhmw"
+preco_kg = 45.00
+
+[materiais.celeron]
+nome = "Celeron (fenolite com tecido)"
+densidade = "celeron"
+preco_kg = 90.00

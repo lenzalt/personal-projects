@@ -26,12 +26,14 @@ from calculos.cadastro import MaterialCadastro, Oficina
 from calculos.materiais import DENSIDADES_G_CM3
 from calculos.orcamento import _brl
 from calculos.peso import peso_barra_redonda, peso_bloco, peso_tubo_redondo
+import propostas
 
 
 @dataclass
 class ResultadoFerramenta:
     para_ia: dict[str, Any]          # o que a IA recebe de volta
     para_tela: str | None = None     # memória de cálculo mostrada à pessoa, exatamente como saiu do código
+    orcamento: dict[str, Any] | None = None  # peça, quantidade e preços, para a proposta da equipe
 
 
 # --- Formulários que a IA preenche -------------------------------------------
@@ -39,7 +41,13 @@ class ResultadoFerramenta:
 class Bruto(BaseModel):
     """O pedaço de material de onde sai a peça, já com o sobremetal."""
 
-    material: str = Field(description="Chave do material no cadastro da oficina (ex.: aco_1045).")
+    material: str = Field(description=(
+        "Chave do material no cadastro da oficina (ex.: aco_1045). Se o material não estiver no "
+        "cadastro, NÃO troque por um parecido: escreva o nome como a pessoa disse (ex.: Aço 52100) "
+        "e preencha densidade_parecida."))
+    densidade_parecida: str | None = Field(default=None, description=(
+        "Só para material FORA do cadastro: a família de densidade mais parecida. Opções: "
+        + ", ".join(DENSIDADES_G_CM3) + "."))
     forma: Literal["barra_redonda", "chapa_ou_bloco", "tubo_redondo", "peso_informado"] = Field(
         description=(
             "barra_redonda: preencha diametro_mm e comprimento_mm. "
@@ -113,14 +121,26 @@ def _n(valor: float) -> str:
     return f"{valor:.3f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _material(oficina: Oficina, chave: str) -> MaterialCadastro:
-    try:
-        return oficina.materiais[chave]
-    except KeyError:
-        opcoes = ", ".join(oficina.materiais)
+def _material(oficina: Oficina, bruto: Bruto) -> MaterialCadastro:
+    if bruto.material in oficina.materiais:
+        return oficina.materiais[bruto.material]
+    if bruto.densidade_parecida is None:
         raise ValueError(
-            f"O material {chave!r} não está no cadastro. Opções: {opcoes}. "
-            "Se for outro material, pergunte à pessoa.") from None
+            f"O material {bruto.material!r} não está no cadastro. Opções: {', '.join(oficina.materiais)}. "
+            "Se for outro material, não troque por um parecido: escreva o nome que a pessoa disse "
+            "e preencha densidade_parecida (e, no orçamento, preco_kg dito pela pessoa).")
+    # Fora do cadastro: o preço é zero aqui e precisa vir da pessoa (conferido no orçamento).
+    nome = bruto.material.replace("_", " ").strip()
+    return MaterialCadastro(nome=f"{nome[:1].upper()}{nome[1:]} (fora do cadastro)",
+                            densidade=bruto.densidade_parecida, preco_kg=0)
+
+
+MEDIDAS_POR_FORMA = {
+    "barra_redonda": ("diametro_mm", "comprimento_mm"),
+    "chapa_ou_bloco": ("largura_mm", "espessura_mm", "comprimento_mm"),
+    "tubo_redondo": ("diametro_externo_mm", "parede_mm", "comprimento_mm"),
+    "peso_informado": ("peso_kg_por_peca",),
+}
 
 
 def _exigir(bruto: Bruto, *campos: str) -> None:
@@ -131,16 +151,13 @@ def _exigir(bruto: Bruto, *campos: str) -> None:
 
 def _peso_por_peca(bruto: Bruto, material: MaterialCadastro) -> float:
     d = material.densidade
+    _exigir(bruto, *MEDIDAS_POR_FORMA[bruto.forma])
     if bruto.forma == "barra_redonda":
-        _exigir(bruto, "diametro_mm", "comprimento_mm")
         return peso_barra_redonda(d, bruto.diametro_mm, bruto.comprimento_mm)
     if bruto.forma == "chapa_ou_bloco":
-        _exigir(bruto, "largura_mm", "espessura_mm", "comprimento_mm")
         return peso_bloco(d, bruto.largura_mm, bruto.espessura_mm, bruto.comprimento_mm)
     if bruto.forma == "tubo_redondo":
-        _exigir(bruto, "diametro_externo_mm", "parede_mm", "comprimento_mm")
         return peso_tubo_redondo(d, bruto.diametro_externo_mm, bruto.parede_mm, bruto.comprimento_mm)
-    _exigir(bruto, "peso_kg_por_peca")
     if bruto.peso_kg_por_peca <= 0:
         raise ValueError("O peso por peça precisa ser maior que zero.")
     return bruto.peso_kg_por_peca
@@ -195,6 +212,12 @@ def _conferir_valores_ditos(entrada: EntradaOrcamento, falas_da_pessoa: str) -> 
             "o material não estiver no cadastro, pergunte o valor à pessoa.")
 
 
+def _so_disse_ferro(falas_da_pessoa: str) -> bool:
+    """"Ferro" sozinho pode ser aço carbono ou ferro fundido (pesos diferentes): precisa perguntar."""
+    return (bool(re.search(r"\bferro\b", falas_da_pessoa, re.IGNORECASE))
+            and not re.search(r"\ba[çc]o\b|fundido|nodular|cinzento", falas_da_pessoa, re.IGNORECASE))
+
+
 def _descrever_bruto(bruto: Bruto, material: MaterialCadastro) -> str:
     if bruto.forma == "barra_redonda":
         medidas = f"barra redonda Ø{_n(bruto.diametro_mm)} x {_n(bruto.comprimento_mm)} mm"
@@ -212,7 +235,7 @@ def _descrever_bruto(bruto: Bruto, material: MaterialCadastro) -> str:
 # --- O que cada ferramenta faz -----------------------------------------------
 
 def _calcular_peso(entrada: EntradaPeso, oficina: Oficina) -> ResultadoFerramenta:
-    material = _material(oficina, entrada.material)
+    material = _material(oficina, entrada)
     peso = _peso_por_peca(entrada, material)
     bruto = _descrever_bruto(entrada, material)
     total = round(peso * entrada.quantidade, 3)
@@ -245,7 +268,9 @@ def _calcular_peso(entrada: EntradaPeso, oficina: Oficina) -> ResultadoFerrament
 def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> ResultadoFerramenta:
     materiais = []
     for m in entrada.materiais:
-        cadastro = _material(oficina, m.material)
+        cadastro = _material(oficina, m)
+        if m.material not in oficina.materiais and m.preco_kg is None:
+            raise ValueError(f"O material {m.material!r} não está no cadastro: pergunte à pessoa o preço do kg.")
         peso = _peso_por_peca(m, cadastro)  # primeiro: confere se as medidas estão completas
         materiais.append(Material(
             descricao=_descrever_bruto(m, cadastro),
@@ -301,6 +326,18 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
     if oficina.ficticio:
         memoria = f"{oficina.nome} · valores fictícios, não é preço real\n\n{memoria}"
 
+    # O primeiro material é o bruto principal; é por ele que se acha trabalho parecido.
+    bruto = None
+    if entrada.materiais:
+        m = entrada.materiais[0]
+        bruto = {"material": m.material, "forma": m.forma,
+                 "medidas": {c: getattr(m, c) for c in MEDIDAS_POR_FORMA[m.forma]}}
+        achados = propostas.parecidos(bruto)
+        if achados:  # só na memória (tela da equipe): a IA não vê nem mexe no preço
+            linhas = [f"• nº {p.numero:04d} ({p.data:%d/%m/%Y}): {p.item.descricao_peca}, "
+                      f"{p.item.quantidade} pç a {_brl(p.item.preco_unitario)}/pç" for p in achados]
+            memoria += "\n\nTRABALHOS PARECIDOS JÁ APROVADOS (só para comparar):\n" + "\n".join(linhas)
+
     return ResultadoFerramenta(
         para_ia={
             "preco_total": _brl(resultado.preco_total),
@@ -310,6 +347,9 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
             "aviso": "A memória de cálculo já aparece para a pessoa logo abaixo da sua resposta. Não a repita.",
         },
         para_tela=memoria,
+        orcamento={"descricao_peca": resultado.descricao_peca, "quantidade": resultado.quantidade,
+                   "preco_unitario": resultado.preco_unitario, "preco_total": resultado.preco_total,
+                   "bruto": bruto},
     )
 
 
@@ -362,6 +402,9 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
         return ResultadoFerramenta(para_ia={"erro": f"Ferramenta desconhecida: {nome}"})
     try:
         entrada = ferramenta.entrada.model_validate(argumentos)
+        if falas_da_pessoa is not None and _so_disse_ferro(falas_da_pessoa):
+            raise ValueError("A pessoa disse só \"ferro\". Não calcule: pergunte se é aço carbono "
+                             "(ex.: 1020) ou ferro fundido, porque o peso muda.")
         if falas_da_pessoa is not None and isinstance(entrada, EntradaOrcamento):
             _conferir_valores_ditos(entrada, falas_da_pessoa)
         return ferramenta.funcao(entrada, oficina)

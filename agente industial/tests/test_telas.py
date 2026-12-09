@@ -10,9 +10,9 @@ from motor_ia.ferramentas import FERRAMENTAS_POR_TELA
 from motor_ia.gemini import MotorGemini
 
 
-def test_cliente_so_tem_a_calculadora_de_peso():
-    assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso"]
-    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento", "conferir_pedido"}
+def test_cliente_so_tem_peso_e_barra():
+    assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso", "sugerir_barra"]
+    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento", "conferir_pedido", "sugerir_barra"}
 
 
 class _ModelsFalso:
@@ -163,3 +163,35 @@ def test_reserva_ganha_segunda_chance(monkeypatch):
     motor = _motor([429, 503])
     assert motor._gerar([], None) == "resposta"
     assert motor.cliente.models.modelos == ["principal", "reserva", "reserva"]
+
+
+def test_aviso_da_lista_nao_age_quando_a_ia_ja_usou_ferramenta():
+    """A IA calculou a barra e perguntou algo: não cobra a lista (senão ela comenta o aviso)."""
+    from types import SimpleNamespace
+
+    from google.genai import types
+
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas([])
+    chamada = SimpleNamespace(name="sugerir_barra", id="1",
+                              args={"material": "aco_1045", "diametro_pronto_mm": 50, "trefilada": True})
+    respostas = [
+        SimpleNamespace(function_calls=[chamada], text=None, candidates=[SimpleNamespace(
+            content=types.Content(role="model", parts=[types.Part(text="")]))]),
+        SimpleNamespace(function_calls=None, text="Quer orçar também?", candidates=[SimpleNamespace(
+            content=types.Content(role="model", parts=[types.Part(text="Quer orçar também?")]))]),
+    ]
+    motor._gerar = lambda conversa, config: (pedidos.append(1), respostas[len(pedidos) - 1])[1]
+    resposta = motor.responder([Mensagem(papel="usuario", texto="barra para eixo Ø50 1045 trefilado")], "equipe")
+    assert resposta.texto == "Quer orçar também?"
+    assert len(pedidos) == 2 and 'barra comercial que serve: 2"' in resposta.calculos[0]
+
+
+def test_cliente_que_pergunta_da_barra_sem_ferramenta_recebe_aviso():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Consultei a tabela.", "Qual é o material?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="De que barra sai um pino Ø30?")], "cliente")
+    assert resposta.texto == "Qual é o material?"
+    assert "sugerir_barra" in pedidos[1][-1].parts[0].text

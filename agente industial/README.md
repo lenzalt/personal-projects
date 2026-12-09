@@ -72,6 +72,10 @@ The clip button (📎) attaches a photo (JPG, PNG, WebP) or a PDF. Images can al
 
 On the shop team screen, when a quote request is incomplete, Dust AI shows a **"Para orçar"** block with what it already has and what is missing (raw stock sizes, setup and hours per part for each machine, price per kg of a material outside the list...). The AI only writes down what the person said; the code decides what is missing. If the AI tries to ask questions without checking the request first, the code sends it back once to check.
 
+## Which bar a turned part comes from
+
+On both screens (customer and shop team), when someone gives the finished diameter of a turned part, Dust AI can show the reference stock allowance for that material (e.g. 1 to 2 mm on the diameter for drawn 1045), the raw diameter and, for drawn carbon steel, the smallest standard bar that fits and the largest part that would fit in the bar below. The table and the math are in `calculos/barras.py`, with sources. The allowances are a reference; the shop confirms. If the type of bar (hot rolled or cold drawn) isn't known, it shows both. On the customer screen it never talks about price.
+
 ## Approving a quote and making the proposal
 
 On the shop team screen, every quote from the calculator gets an **"Aprovar e gerar proposta"** button. The team fills in the customer, delivery time and payment terms (required) and notes (optional) and the proposal opens in its own page, with a button to save it as a PDF (the browser's print).

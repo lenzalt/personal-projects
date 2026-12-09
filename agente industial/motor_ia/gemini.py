@@ -48,6 +48,11 @@ def _pediu_peso(falas_da_pessoa: str) -> bool:
     return bool(re.search(r"\bpes[oa]|\bkg\b|quilo", falas_da_pessoa, re.IGNORECASE))
 
 
+def _pediu_barra(texto: str) -> bool:
+    """O cliente perguntou de que barra sai a peça (ou do sobremetal)."""
+    return bool(re.search(r"\bbarra|sobremetal|bitola", texto, re.IGNORECASE))
+
+
 def _demorou(erro: Exception) -> bool:
     """O Google não respondeu dentro do LIMITE_ESPERA_MS. A biblioteca do Google usa um httpx
     próprio (httpx2), por isso a conferência é pelo nome do erro."""
@@ -144,6 +149,8 @@ class MotorGemini(MotorIA):
         ja_pediu_leitura = False  # trava do arquivo recebido sem dizer o que leu
         ja_pediu_conferencia = False  # trava da pergunta sem a lista do que falta (só na equipe)
         conferencia = None  # a última lista do que falta, feita pelo código
+        usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava da lista não age)
+        ja_pediu_barra = False  # trava do "consultei a tabela" sem consultar (só no cliente)
 
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
         calculos: list[str] = []
@@ -181,14 +188,25 @@ class MotorGemini(MotorIA):
                         continue
                     # Trava: na equipe, pergunta sem conta e sem conferir = a lista do que falta não aparece.
                     # (Com arquivo novo, a IA primeiro confirma o que leu: aí não cobra a lista.)
-                    if (tela == "equipe" and not calculou and conferencia is None and "?" in texto
+                    if (tela == "equipe" and not usou_ferramenta and "?" in texto
                             and not historico[-1].anexos and not ja_pediu_conferencia):
                         ja_pediu_conferencia = True
                         conversa.append(resposta.candidates[0].content)
                         conversa.append(types.Content(role="user", parts=[types.Part(text=(
                             "[Aviso do sistema, não da pessoa] Se é um pedido de orçamento, antes de perguntar "
                             "chame conferir_pedido com o que a pessoa já disse, para a lista do que falta "
-                            "aparecer na tela. Se a conversa não é um pedido de orçamento, repita a sua resposta."))]))
+                            "aparecer na tela. Se a conversa não é um pedido de orçamento, mande a mesma resposta "
+                            "de antes, sem comentar este aviso."))]))
+                        continue
+                    # Trava: o cliente perguntou da barra e a IA respondeu de cabeça.
+                    if (tela == "cliente" and not usou_ferramenta and _pediu_barra(historico[-1].texto)
+                            and not ja_pediu_barra):
+                        ja_pediu_barra = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] A pessoa perguntou da barra ou do sobremetal e "
+                            "você não usou sugerir_barra. Chame sugerir_barra com o material e o diâmetro da peça "
+                            "pronta. Se faltar um dos dois, pergunte só isso, sem comentar este aviso."))]))
                         continue
                     # Trava: chegou arquivo e a resposta não cita nenhuma medida = pulou a leitura.
                     if historico[-1].anexos and not _cita_medidas(texto) and not ja_pediu_leitura:
@@ -208,7 +226,7 @@ class MotorGemini(MotorIA):
                 # ...executa cada ferramenta e devolve os resultados para ele.
                 partes = []
                 for chamada in chamadas:
-                    if tela == "cliente" and not _pediu_peso(falas_da_pessoa):
+                    if tela == "cliente" and chamada.name == "calcular_peso" and not _pediu_peso(falas_da_pessoa):
                         # o cliente não pediu peso: a IA escolheria barra e sobremetal por conta própria
                         resultado = ResultadoFerramenta(para_ia={"erro": (
                             "O cliente não perguntou o peso. Não calcule. Responda com o que você leu "
@@ -224,6 +242,7 @@ class MotorGemini(MotorIA):
                         orcamentos.append(resultado.orcamento)
                     if resultado.conferencia:
                         conferencia = resultado.conferencia
+                    usou_ferramenta = True
                     partes.append(types.Part.from_function_response(
                         name=chamada.name, response=resultado.para_ia, id=chamada.id))
                 conversa.append(types.Content(role="user", parts=partes))

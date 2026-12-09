@@ -38,3 +38,9 @@ def test_cada_tela_recebe_as_suas_instrucoes():
     assert "sempre com CLIENTES" in cliente and "calcular_orcamento" not in cliente
     assert "sempre com a EQUIPE" in equipe and "calcular_orcamento" in equipe
     assert "Você é a Dust AI" in cliente and "Você é a Dust AI" in equipe  # parte comum nas duas
+
+
+def test_dicas_vao_para_a_ia_e_as_tabelas_nao():
+    cliente = montar_instrucoes(tela="cliente")
+    assert "Dicas de custo" in cliente and "Furo com medida de broca padrão" in cliente
+    assert "Tabela de bitolas" not in cliente  # rascunhos/ não é lida: as tabelas ficam no código

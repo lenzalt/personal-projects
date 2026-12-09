@@ -26,6 +26,7 @@ from calculos.cadastro import MaterialCadastro, Oficina
 from calculos.materiais import DENSIDADES_G_CM3
 from calculos.orcamento import _brl
 from calculos.peso import peso_barra_redonda, peso_bloco, peso_tubo_redondo
+from calculos import barras
 import propostas
 
 
@@ -139,6 +140,15 @@ class EntradaConferencia(Bruto):
     preco_kg: float | None = Field(default=None, description="Só se a pessoa disse o preço do kg.")
     operacoes: list[OperacaoConferencia] = Field(default_factory=list, description=(
         "Toda máquina ou operação que a pessoa citou (ex.: corte a plasma, furadeira), mesmo sem os tempos."))
+
+
+class EntradaBarra(BaseModel):
+    material: str = Field(description="Chave do material no cadastro (ex.: aco_1045).")
+    diametro_pronto_mm: float = Field(gt=0, description="Maior diâmetro da peça PRONTA, dito pela pessoa.")
+    comprimento_pronto_mm: float | None = Field(default=None, gt=0, description=(
+        "Comprimento da peça PRONTA, se a pessoa disse."))
+    trefilada: bool | None = Field(default=None, description=(
+        "true se a pessoa disse barra trefilada; false se disse laminada. Se ela não disse, deixe vazio."))
 
 
 # --- Funções auxiliares ------------------------------------------------------
@@ -451,6 +461,70 @@ def _conferir_pedido(entrada: EntradaConferencia, oficina: Oficina) -> Resultado
     )
 
 
+def _caso_barra(material: str, d: float, trefilada: bool) -> tuple[list[str], dict[str, Any]] | None:
+    """Uma barra (laminada ou trefilada): sobremetal, bruto e, se houver tabela, a bitola."""
+    faixa = barras.sobremetal(material, trefilada)
+    if faixa is None:
+        return None
+    # "laminada" só para aço e inox; alumínio, bronze, ferro fundido etc. vêm de outro jeito
+    tipo = "trefilada" if trefilada else ("laminada" if material.startswith(("aco_", "inox_")) else "não trefilada")
+    minimo, maximo = d + faixa[0], d + faixa[1]
+    linhas = [f"Barra {tipo}:",
+              f"  sobremetal de referência {_n(faixa[0])} a {_n(faixa[1])} mm no diâmetro: "
+              f"bruto de Ø{_n(minimo)} a Ø{_n(maximo)} mm"]
+    dados: dict[str, Any] = {"tipo": tipo, "bruto_minimo_mm": minimo, "bruto_maximo_mm": maximo}
+    compra = barras.faixa_de_compra(material, trefilada)
+    if compra and not (compra[0] <= minimo <= compra[1]):
+        linhas.append(f"  fora da faixa comum de compra (Ø{_n(compra[0])} a Ø{_n(compra[1])} mm): consultar o fornecedor")
+        dados["fora_da_faixa_de_compra"] = True
+        return linhas, dados
+    if not (trefilada and material in barras.MATERIAIS_COM_BITOLAS):
+        linhas.append("  bitola: confirmar com o fornecedor (só há tabela de aço 1020/1045 trefilado)")
+        return linhas, dados
+    barra = barras.barra_trefilada(minimo)
+    if barra is None:
+        linhas.append('  passa da maior bitola da tabela (10"): consultar o fornecedor')
+        return linhas, dados
+    linhas.append(f"  menor barra comercial que serve: {barra[0]} (Ø{_n(barra[1])} mm)")
+    dados["barra"] = f"{barra[0]} (Ø{_n(barra[1])} mm)"
+    abaixo = barras.bitola_abaixo(barra)
+    if abaixo and abaixo[1] - faixa[0] > 0:
+        limite = round(abaixo[1] - faixa[0], 2)
+        linhas.append(f"  na barra {abaixo[0]} (Ø{_n(abaixo[1])} mm) cabe peça até Ø{_n(limite)} mm")
+        dados["peca_maxima_na_barra_menor"] = f"Ø{_n(limite)} mm na barra {abaixo[0]}"
+    return linhas, dados
+
+
+def _sugerir_barra(entrada: EntradaBarra, oficina: Oficina) -> ResultadoFerramenta:
+    d = entrada.diametro_pronto_mm
+    # Sem saber o tipo da barra, mostra os dois casos: assim a IA não completa de cabeça.
+    tipos = [False, True] if entrada.trefilada is None else [entrada.trefilada]
+    casos = [c for c in (_caso_barra(entrada.material, d, t) for t in tipos) if c]
+    if entrada.trefilada and casos and casos[0][1].get("fora_da_faixa_de_compra"):
+        laminada = _caso_barra(entrada.material, d, False)  # a alternativa vem da conta, não da IA
+        if laminada:
+            casos.append(laminada)
+    if not casos:
+        raise ValueError(f"Não há referência de sobremetal para {entrada.material!r}. "
+                         "Pergunte à pessoa quanto de sobremetal ela deixa.")
+    c = entrada.comprimento_pronto_mm
+    linhas = [f"Peça pronta Ø{_n(d)}" + (f" x {_n(c)}" if c else "") + " mm (referência: a oficina confirma)"]
+    for linhas_caso, _ in casos:
+        linhas += linhas_caso
+    para_ia: dict[str, Any] = {"casos": [dados for _, dados in casos]}
+    if c:
+        folga = barras.SOBREMETAL_COMPRIMENTO_MM
+        linhas.append(f"Comprimento do bruto: {_n(c + folga[0])} a {_n(c + folga[1])} mm "
+                      f"({_n(folga[0])} a {_n(folga[1])} mm a mais para facear as pontas, eixo comum)")
+        para_ia["comprimento_bruto_mm"] = [c + folga[0], c + folga[1]]
+    return ResultadoFerramenta(
+        para_ia={**para_ia, "aviso": (
+            "Este resultado já aparece na tela. Não repita todos os números e não cite barra ou bitola "
+            "que não esteja aqui.")},
+        para_tela="\n".join(linhas),
+    )
+
+
 # --- Lista de ferramentas e quem executa -------------------------------------
 
 @dataclass(frozen=True)
@@ -486,13 +560,22 @@ FERRAMENTAS = [
         entrada=EntradaConferencia,
         funcao=_conferir_pedido,
     ),
+    Ferramenta(
+        nome="sugerir_barra",
+        descricao=("Diz de que barra sai uma peça torneada: o sobremetal de referência do material, o "
+                   "diâmetro do bruto e, se a barra for trefilada, a menor bitola comercial que serve e até "
+                   "que diâmetro a peça caberia na bitola abaixo. Use quando a pessoa der o diâmetro da peça "
+                   "pronta e não souber o bruto, ou perguntar de que barra sai."),
+        entrada=EntradaBarra,
+        funcao=_sugerir_barra,
+    ),
 ]
 
 
 # Quais ferramentas cada tela tem. O cliente não tem a de orçamento: não há como a IA
 # dar preço ou pedir tempo de máquina a um cliente, mesmo que ela queira.
 FERRAMENTAS_POR_TELA = {
-    "cliente": [f for f in FERRAMENTAS if f.nome == "calcular_peso"],
+    "cliente": [f for f in FERRAMENTAS if f.nome in ("calcular_peso", "sugerir_barra")],
     "equipe": FERRAMENTAS,
 }
 

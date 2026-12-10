@@ -7,7 +7,7 @@
     porque a IA não guarda memória sozinha.
   - A resposta volta e é mostrada na tela. Se houve conta, a memória de cálculo
     (escrita pela calculadora, não pela IA) aparece num bloco separado.
-  (Salvar conversas para abrir depois é uma etapa futura.)
+  - Cada conversa fica salva neste navegador e aparece na lista da esquerda (ver "Conversas salvas").
 */
 
 const conversa = document.getElementById("conversa");
@@ -38,7 +38,7 @@ if (tela === "equipe") {
   linkEmpresa.className = "botao-fantasma";
   linkEmpresa.textContent = "Empresa";
   linkEmpresa.title = "Valores da empresa: hora das máquinas, preço do kg, margem";
-  botaoNova.before(linkEmpresa);
+  document.querySelector(".topo-acoes").append(linkEmpresa);
   document.querySelector(".marca").href = "/equipe";
 
   // Cadastro ainda com valores de exemplo: os preços sairiam errados. Avisa antes da primeira mensagem.
@@ -63,7 +63,7 @@ function mudarEstado(estado) {
 
 // Sugestões da tela vazia: perguntas completas, com material e medidas, que a Dust responde na
 // hora sem pedir mais nada. "O que é a Dust?" fica sempre; as outras 3 são sorteadas do banco a
-// cada vez que a página abre. Tocar envia direto. No cliente, nada de preço (a tela do cliente não orça).
+// cada vez que a página abre. Tocar só escreve a pergunta na caixa (a pessoa ajusta e envia). No cliente, nada de preço (a tela do cliente não orça).
 // Pode acrescentar perguntas: [rótulo curto do botão, pergunta completa que vai para a Dust].
 const BANCO_SUGESTOES = {
   equipe: [
@@ -103,9 +103,11 @@ TEXTOS_SUGESTOES.forEach(([rotulo, texto]) => {
   botao.type = "button";
   botao.textContent = rotulo;
   botao.addEventListener("click", () => {
-    if (esperando) return;
+    // só escreve na caixa: a pessoa troca as medidas pelas da peça dela e envia quando quiser
     campo.value = texto;
-    formulario.requestSubmit();  // mesma rota de quem digita e aperta enviar
+    ajustarAltura();
+    campo.focus();
+    campo.setSelectionRange(texto.length, texto.length);
   });
   item.append(botao);
   sugestoes.append(item);
@@ -251,15 +253,32 @@ function criarCampo(rotulo, nome, exemplo = "", multilinha = false) {
   return label;
 }
 
+// "Proposta aprovada" com o link para abrir (também numa conversa salva que é reaberta)
+function propostaPronta(proposta) {
+  const pronto = document.createElement("p");
+  pronto.className = "proposta-pronta";
+  const link = document.createElement("a");
+  link.href = proposta.endereco;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = `Abrir proposta nº ${String(proposta.numero).padStart(4, "0")} (salvar em PDF)`;
+  pronto.append("Proposta aprovada. ", link);
+  return pronto;
+}
+
 function adicionarAprovacao(balao, orcamento) {
   const area = document.createElement("div");
   area.className = "aprovar";
+  balao.append(area);
+  if (orcamento.proposta) {  // já aprovado: mostra a proposta em vez do botão (não gera duas vezes)
+    area.append(propostaPronta(orcamento.proposta));
+    return;
+  }
   const abrir = document.createElement("button");
   abrir.type = "button";
   abrir.className = "botao-secundario";
   abrir.textContent = "Aprovar e gerar proposta";
   area.append(abrir);
-  balao.append(area);
 
   abrir.addEventListener("click", () => {
     const form = document.createElement("form");
@@ -316,16 +335,9 @@ function adicionarAprovacao(balao, orcamento) {
         }
         if (!resposta.ok) throw new Error(`Servidor respondeu ${resposta.status}`);
         const dados = await resposta.json();
-        const pronto = document.createElement("p");
-        pronto.className = "proposta-pronta";
-        const link = document.createElement("a");
-        link.href = dados.endereco;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = `Abrir proposta nº ${String(dados.numero).padStart(4, "0")} (salvar em PDF)`;
-        pronto.append("Proposta aprovada. ", link);
-        area.replaceChildren(pronto);
-        link.focus();
+        marcarAprovado(orcamento, { numero: dados.numero, endereco: dados.endereco });
+        area.replaceChildren(propostaPronta(orcamento.proposta));
+        area.querySelector("a").focus();
       } catch (erro) {
         console.error(erro);
         gerar.disabled = false;
@@ -399,12 +411,13 @@ function mostrarPendentes() {
   botaoAnexar.disabled = anexosNaConversa() >= MAXIMO_ANEXOS;
 }
 
-// Arquivos dentro do balão da pessoa: a foto aparece, o PDF vira uma etiqueta com o nome
+// Arquivos dentro do balão da pessoa: a foto aparece, o PDF vira uma etiqueta com o nome.
+// Numa conversa salva não há o arquivo (só o nome): a foto também vira etiqueta.
 function mostrarAnexosNoBalao(balao, anexos) {
   const area = document.createElement("div");
   area.className = "anexos-balao";
   anexos.forEach((anexo) => {
-    if (anexo.tipo.startsWith("image/")) {
+    if (anexo.tipo.startsWith("image/") && anexo.dados) {
       const imagem = document.createElement("img");
       imagem.src = `data:${anexo.tipo};base64,${anexo.dados}`;
       imagem.alt = `Arquivo enviado: ${anexo.nome}`;
@@ -412,7 +425,7 @@ function mostrarAnexosNoBalao(balao, anexos) {
     } else {
       const etiqueta = document.createElement("span");
       etiqueta.className = "anexo-pdf";
-      etiqueta.textContent = `PDF · ${anexo.nome}`;
+      etiqueta.textContent = `${anexo.tipo === "application/pdf" ? "PDF" : "Foto"} · ${anexo.nome}`;
       area.append(etiqueta);
     }
   });
@@ -460,6 +473,27 @@ function ajustarAltura() {
   campo.style.overflowY = campo.scrollHeight > campo.clientHeight + 1 ? "auto" : "hidden";
 }
 
+// "Dust está pensando": três grãos de poeira subindo (o texto fica para leitores de tela).
+// Guardados para comparar: ?pensando=pontos (bolinhas) e ?pensando=texto (o texto piscando, o de antes).
+const PENSANDO = '<span class="pensando" aria-hidden="true"><i></i><i></i><i></i></span>' +
+  '<span class="pensando-texto so-leitor">Dust está pensando…</span>';
+
+// A IA precisa "lembrar" da conta na próxima mensagem: a memória vai junto no histórico.
+function textoParaHistorico(dados) {
+  return [dados.resposta, ...(dados.calculos || []).map((c) => `Memória de cálculo (calculadora):\n${c}`)].join("\n\n");
+}
+
+// Resposta da Dust no balão: texto, preço, memória de cálculo, aprovar proposta e o que falta
+function mostrarResposta(balao, dados) {
+  balao.classList.remove("digitando");
+  balao.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
+  const orcamentos = dados.orcamentos || [];
+  orcamentos.forEach((orcamento) => adicionarPreco(balao, orcamento));
+  (dados.calculos || []).forEach((calculo) => adicionarMemoria(balao, calculo));
+  orcamentos.forEach((orcamento) => adicionarAprovacao(balao, orcamento));
+  if (dados.conferencia) adicionarConferencia(balao, dados.conferencia);
+}
+
 async function enviar(texto, anexos) {
   esperando = true;
   botaoEnviar.disabled = true;
@@ -467,8 +501,9 @@ async function enviar(texto, anexos) {
   historico.push({ papel: "usuario", texto, anexos });
   const balao = adicionarBalao(texto, "usuario");
   if (anexos.length) mostrarAnexosNoBalao(balao, anexos);
-  const aguarde = adicionarBalao("Dust está pensando…", "assistente");
+  const aguarde = adicionarBalao("", "assistente");
   aguarde.classList.add("digitando");
+  aguarde.innerHTML = PENSANDO;
 
   try {
     const resposta = await fetch("/api/chat", {
@@ -482,18 +517,9 @@ async function enviar(texto, anexos) {
     if (!resposta.ok) throw new Error(`Servidor respondeu ${resposta.status}`);
 
     const dados = await resposta.json();
-    const calculos = dados.calculos || [];
-    // A IA precisa "lembrar" da conta na próxima mensagem: a memória vai junto no histórico.
-    const textoHistorico = [dados.resposta, ...calculos.map((c) => `Memória de cálculo (calculadora):\n${c}`)]
-      .join("\n\n");
-    historico.push({ papel: "assistente", texto: textoHistorico });
-    aguarde.classList.remove("digitando");
-    aguarde.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
-    const orcamentos = dados.orcamentos || [];
-    orcamentos.forEach((orcamento) => adicionarPreco(aguarde, orcamento));
-    calculos.forEach((calculo) => adicionarMemoria(aguarde, calculo));
-    orcamentos.forEach((orcamento) => adicionarAprovacao(aguarde, orcamento));
-    if (dados.conferencia) adicionarConferencia(aguarde, dados.conferencia);
+    historico.push({ papel: "assistente", texto: textoParaHistorico(dados) });
+    mostrarResposta(aguarde, dados);
+    guardarTroca(texto, anexos, dados);
   } catch (erro) {
     console.error(erro);
     // Tira a pergunta que falhou do histórico e devolve os arquivos, para poder tentar de novo
@@ -533,14 +559,166 @@ campo.addEventListener("keydown", (evento) => {
 });
 campo.addEventListener("input", ajustarAltura);
 
-botaoNova.addEventListener("click", () => {
-  if (esperando) return;
+function limparConversa() {
   historico = [];
   pendentes = [];
   mostrarPendentes();
   conversa.querySelectorAll(".mensagem").forEach((el) => el.remove());
+}
+
+function novaConversa() {
+  if (esperando) return;
+  limparConversa();
+  atual = null;
+  mostrarSalvas();
   mudarEstado("inicio");
   campo.value = "";
   ajustarAltura();
   campo.focus();
+}
+botaoNova.addEventListener("click", () => { novaConversa(); abrirLateral(false); });
+
+// --- Conversas salvas (lateral esquerda; no celular abre pelo botão do topo) ---
+// shortcut: ficam só neste navegador (localStorage, uns 5 MB), sem as fotos e PDFs (só o nome);
+// com login, passar para o servidor para a equipe ver de qualquer computador.
+const CHAVE_SALVAS = `dust-conversas-${tela}`;  // cliente e equipe não se misturam
+const MAXIMO_SALVAS = 50;
+const lateral = document.getElementById("lateral");
+const listaSalvas = document.getElementById("lista-conversas");
+const avisoVazia = document.getElementById("lateral-vazia");
+const botaoConversas = document.getElementById("botao-conversas");
+let atual = null;  // a conversa aberta: { id, titulo, atualizada, mensagens }
+
+function lerSalvas() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_SALVAS)) || [];
+  } catch {
+    return [];  // navegador sem localStorage ou dado estragado: começa vazio
+  }
+}
+
+function gravarSalvas(lista) {
+  // navegador cheio: tenta de novo guardando só as mais novas (as mais antigas saem)
+  for (let n = Math.min(lista.length, MAXIMO_SALVAS); n >= 0; n = n ? Math.floor(n / 2) : -1) {
+    try {
+      localStorage.setItem(CHAVE_SALVAS, JSON.stringify(lista.slice(0, n)));
+      break;
+    } catch { /* tenta com menos */ }
+  }
+  mostrarSalvas();
+}
+
+// Cada pergunta respondida entra na conversa aberta, que sobe para o topo da lista
+function guardarTroca(texto, anexos, dados) {
+  if (!atual) {
+    const titulo = texto || anexos.map((a) => a.nome).join(", ");
+    atual = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+              titulo: titulo.slice(0, 80), mensagens: [] };
+  }
+  atual.mensagens.push(
+    { papel: "usuario", texto, arquivos: anexos.map(({ nome, tipo }) => ({ nome, tipo })) },
+    { papel: "assistente", resposta: dados.resposta, calculos: dados.calculos || [],
+      orcamentos: dados.orcamentos || [], conferencia: dados.conferencia || null },
+  );
+  atual.atualizada = new Date().toISOString();
+  gravarSalvas([atual, ...lerSalvas().filter((c) => c.id !== atual.id)]);
+}
+
+// O orçamento aprovado guarda o número da proposta na conversa salva: ao reabrir, não aparece o botão de novo.
+// (Se a pessoa trocou de conversa antes de a aprovação voltar, essa outra não é regravada.)
+function marcarAprovado(orcamento, proposta) {
+  orcamento.proposta = proposta;
+  if (atual && atual.mensagens.some((m) => (m.orcamentos || []).includes(orcamento))) {
+    gravarSalvas([atual, ...lerSalvas().filter((c) => c.id !== atual.id)]);
+  }
+}
+
+function abrirSalva(id) {
+  const salva = lerSalvas().find((c) => c.id === id);
+  if (esperando || !salva) return;
+  limparConversa();
+  atual = salva;
+  for (const m of salva.mensagens) {
+    if (m.papel === "usuario") {
+      const balao = adicionarBalao(m.texto, "usuario");
+      if (m.arquivos.length) mostrarAnexosNoBalao(balao, m.arquivos);
+      // o arquivo não foi guardado: a Dust fica sabendo que ele existiu (e já escreveu o que leu nele)
+      const nota = m.arquivos.map((a) => `[Arquivo enviado antes: ${a.nome}]`).join("\n");
+      historico.push({ papel: "usuario", texto: [m.texto, nota].filter(Boolean).join("\n") });
+    } else {
+      mostrarResposta(adicionarBalao("", "assistente"), m);
+      historico.push({ papel: "assistente", texto: textoParaHistorico(m) });
+    }
+  }
+  mostrarSalvas();
+  abrirLateral(false);
+  campo.focus();
+}
+
+// Grupos da lista, como em outros chats: Hoje, Ontem, Últimos 7 dias, Mais antigas
+function grupoDe(iso) {
+  const dia = (data) => new Date(data.getFullYear(), data.getMonth(), data.getDate());
+  const dias = Math.round((dia(new Date()) - dia(new Date(iso))) / 864e5);
+  return dias <= 0 ? "Hoje" : dias === 1 ? "Ontem" : dias < 7 ? "Últimos 7 dias" : "Mais antigas";
+}
+
+const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function mostrarSalvas() {
+  const salvas = lerSalvas();
+  avisoVazia.hidden = salvas.length > 0;
+  const grupos = new Map();  // na ordem da lista: as mais novas primeiro
+  for (const c of salvas) {
+    const nome = grupoDe(c.atualizada);
+    if (!grupos.has(nome)) grupos.set(nome, []);
+    grupos.get(nome).push(c);
+  }
+  listaSalvas.replaceChildren(...[...grupos].flatMap(([nome, conversas]) => {
+    const titulo = document.createElement("h2");
+    titulo.className = "lateral-grupo";
+    titulo.textContent = nome;
+    const lista = document.createElement("ul");
+    lista.append(...conversas.map(itemSalvo));
+    return [titulo, lista];
+  }));
+}
+
+function itemSalvo(c) {
+  const item = document.createElement("li");
+  const abrir = document.createElement("button");
+  abrir.type = "button";
+  abrir.className = "salva-abrir";
+  abrir.textContent = c.titulo;
+  abrir.title = `${c.titulo} · ${quando(c.atualizada)}`;
+  if (atual && atual.id === c.id) abrir.setAttribute("aria-current", "true");
+  abrir.addEventListener("click", () => abrirSalva(c.id));
+  const apagar = document.createElement("button");
+  apagar.type = "button";
+  apagar.className = "salva-apagar";
+  apagar.textContent = "×";
+  apagar.setAttribute("aria-label", `Apagar a conversa: ${c.titulo}`);
+  apagar.addEventListener("click", () => {
+    if (!confirm(`Apagar a conversa "${c.titulo}"? Não dá para desfazer.`)) return;
+    const apagouAberta = atual && atual.id === c.id;
+    gravarSalvas(lerSalvas().filter((s) => s.id !== c.id));
+    if (apagouAberta) novaConversa();
+  });
+  item.append(abrir, apagar);
+  return item;
+}
+
+// No celular a lista é uma gaveta: abre pelo botão do topo, fecha no fundo escuro, no × ou com Esc
+function abrirLateral(abrir) {
+  const estava = document.documentElement.classList.contains("lateral-aberta");
+  document.documentElement.classList.toggle("lateral-aberta", abrir);
+  botaoConversas.setAttribute("aria-expanded", String(abrir));
+  if (abrir) (lateral.querySelector("[aria-current]") || lateral.querySelector("button")).focus();
+  else if (estava && lateral.contains(document.activeElement)) botaoConversas.focus();
+}
+botaoConversas.addEventListener("click", () => abrirLateral(true));
+document.getElementById("fechar-lateral").addEventListener("click", () => abrirLateral(false));
+document.getElementById("fundo-lateral").addEventListener("click", () => abrirLateral(false));
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && document.documentElement.classList.contains("lateral-aberta")) abrirLateral(false);
 });
+mostrarSalvas();

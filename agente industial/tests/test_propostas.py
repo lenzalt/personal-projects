@@ -74,3 +74,22 @@ def test_calculo_mostra_trabalho_parecido_ja_aprovado(propostas_de_teste):
 
 def test_sem_proposta_parecida_nao_mostra_nada():
     assert "PARECIDOS" not in executar("calcular_orcamento", EIXO, OFICINA).para_tela
+
+
+def test_apagar_uma_proposta_nao_repete_numero(tmp_path):
+    # Caso da auditoria: com 3 propostas e a nº 0002 apagada, a próxima virava nº 0003 de novo.
+    arquivo = tmp_path / "propostas.jsonl"
+    for _ in range(3):
+        salvar(_pedido(), OFICINA, arquivo)
+    linhas = arquivo.read_text(encoding="utf-8").splitlines()
+    arquivo.write_text(linhas[0] + "\n" + linhas[2] + "\n", encoding="utf-8")
+    assert salvar(_pedido(), OFICINA, arquivo).numero == 4
+
+
+def test_arquivo_de_propostas_estragado_nao_derruba_o_orcamento(propostas_de_teste):
+    # Caso da auditoria: uma linha cortada fazia todo orçamento virar "Erro interno na calculadora".
+    salvar(_pedido(), OFICINA, propostas_de_teste)
+    with propostas_de_teste.open("a", encoding="utf-8") as f:
+        f.write('{"item": {"descricao_peca": "Eixo cort')
+    r = executar("calcular_orcamento", EIXO, OFICINA)
+    assert "erro" not in r.para_ia and r.orcamento["preco_total"] == 4507.32

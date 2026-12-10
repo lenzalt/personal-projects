@@ -64,8 +64,9 @@ button { cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 8px 4px;
 }
+@media (min-width: 960px) { .topo { padding-left: 16px; } }
 .marca { display: flex; align-items: flex-start; gap: 1px; min-width: 0; color: var(--texto); text-decoration: none; }
 .marca-nome canvas { display: block; }
 .marca-nome { font-family: var(--letra-titulo); font-weight: 500; font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.01em; }
@@ -103,7 +104,7 @@ button { cursor: pointer; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.topo-acoes { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.topo-acoes { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
 .selo-motor {
   margin-right: 4px;
   padding: 2px 8px;
@@ -127,6 +128,104 @@ button { cursor: pointer; }
   white-space: nowrap;
 }
 .botao-fantasma:hover, .botao-link:hover { color: var(--texto); background: var(--superficie); }
+.botao-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--suave);
+}
+.botao-icone:hover { color: var(--texto); background: var(--superficie); }
+
+/* ---- Conversas salvas: lista fixa à esquerda no computador, gaveta no celular ---- */
+.lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  width: min(85vw, 300px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 16px;
+  background: #121417;  /* um tom abaixo do fundo: separa a lista da conversa sem precisar de linha */
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.6s var(--entrada), visibility 0s 0.6s;  /* some só depois de deslizar */
+}
+/* ao abrir, fica visível na hora: senão o foco do teclado não consegue entrar na lista */
+.lateral-aberta .lateral { transform: none; visibility: visible; transition: transform 0.6s var(--entrada), visibility 0s; }
+.fundo-lateral {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  border: none;
+  background: rgb(0 0 0 / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--entrada);
+}
+.lateral-aberta .fundo-lateral { opacity: 1; pointer-events: auto; }
+.lateral-topo { display: flex; align-items: center; gap: 4px; }
+.nova-conversa {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font-size: 0.9rem;
+  text-align: left;
+}
+.nova-conversa:hover { background: var(--superficie); }
+.lista-conversas { margin-top: 4px; overflow-y: auto; flex: 1; min-height: 0; }
+.lista-conversas ul { list-style: none; margin: 0; padding: 0; }
+.lista-conversas li { display: flex; align-items: center; border-radius: 10px; }
+.lista-conversas li:hover, .lista-conversas li:has([aria-current]) { background: var(--superficie); }
+.lateral-grupo { margin: 16px 10px 4px; font-size: 0.75rem; font-weight: 500; color: var(--suave); }
+.salva-abrir {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: var(--suave);
+  font-size: 0.9rem;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.salva-abrir:hover, .salva-abrir[aria-current="true"] { color: var(--texto); }
+.salva-apagar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--suave);
+  font-size: 1.2rem;
+}
+.salva-apagar:hover { color: var(--erro); }
+@media (hover: hover) {  /* com mouse, o × só aparece na conversa apontada: a lista fica limpa */
+  .salva-apagar { opacity: 0; }
+  .lista-conversas li:hover .salva-apagar, .lista-conversas li:focus-within .salva-apagar { opacity: 1; }
+}
+.lateral-vazia, .lateral-nota { margin: 8px 10px 0; font-size: 0.8rem; line-height: 1.45; color: var(--suave); }
+.lateral-vazia { flex: 1; }
+@media (min-width: 960px) {
+  body { padding-left: 280px; }
+  .lateral { width: 280px; transform: none; visibility: visible; transition: none; }
+  .fechar-lateral, .botao-conversas, .fundo-lateral { display: none; }
+}
 
 /* ---- Palco: na tela vazia tudo fica no meio; com a conversa a caixa desce ---- */
 .palco {
@@ -214,7 +313,24 @@ button { cursor: pointer; }
   background: var(--erro-fundo);
   color: var(--erro);
 }
-.digitando { color: var(--suave); animation: respirar 1.8s ease-in-out infinite; }
+/* "Dust está pensando": três grãos de poeira sobem e somem, um depois do outro, como pó no raio de luz.
+   Guardados: ?pensando=pontos (bolinhas, como em outros chats) e ?pensando=texto (o texto piscando). */
+.pensando { display: inline-flex; align-items: flex-end; gap: 6px; height: 26px; padding: 0 2px 5px; }
+.pensando i { width: 5px; height: 5px; border-radius: 50%; background: rgb(var(--poeira)); opacity: 0;
+  animation: grao-sobe 1.8s var(--entrada) infinite; }
+.pensando i:nth-child(2) { width: 4px; height: 4px; animation-delay: 0.3s; }
+.pensando i:nth-child(3) { width: 3.5px; height: 3.5px; animation-delay: 0.6s; }
+@keyframes grao-sobe {
+  0% { opacity: 0; transform: translate(0, 4px); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(3px, -16px); }
+}
+[data-pensando="pontos"] .pensando { align-items: center; padding-bottom: 0; }
+[data-pensando="pontos"] .pensando i { width: 7px; height: 7px; background: var(--suave); animation-name: ponto-pulsa; }
+@keyframes ponto-pulsa { 0%, 100% { opacity: 0.25; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
+[data-pensando="texto"] .pensando { display: none; }
+[data-pensando="texto"] .digitando { color: var(--suave); animation: respirar 1.8s ease-in-out infinite; }
+[data-pensando="texto"] .pensando-texto { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 
 /* Formatação das respostas da IA (ver formatarResposta em chat.js) */
 .mensagem strong.titulo { display: inline-block; font-size: 1.05rem; margin-top: 4px; }
@@ -387,6 +503,7 @@ button { cursor: pointer; }
   .tela-equipe .marca-sub { display: block; }
 }
 @media (max-width: 400px) {
+  .topo .botao-fantasma { padding: 0 8px; }  /* cabe o menu, o nome, "Equipe" e os dois botões */
   .tela-equipe .selo-motor { display: none; } /* o aviso do Gemini continua na caixa de anexos */
 }
 
@@ -398,4 +515,7 @@ button { cursor: pointer; }
 .sugestoes { animation-delay: 0.2s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
+  /* sem movimento, os grãos parados não diriam nada: aparece o texto */
+  .pensando { display: none; }
+  .pensando-texto { position: static; width: auto; height: auto; overflow: visible; clip: auto; color: var(--suave); }
 }

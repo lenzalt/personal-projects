@@ -52,3 +52,12 @@ def test_impostos_mais_margem_acima_de_100_e_recusado():
     dados["margem_percentual"] = 90
     with pytest.raises(ValidationError, match="menos de 100%"):
         Oficina.model_validate(dados)
+
+
+def test_com_oficina_exemplo_no_env_salvar_avisa_e_nao_grava(pasta, monkeypatch):
+    # Caso da auditoria: o .env.exemplo trazia OFICINA=exemplo; salvar gravava em minha_oficina,
+    # o exemplo continuava valendo e a tela dizia "Salvo".
+    monkeypatch.setenv("OFICINA", "exemplo")
+    with pytest.raises(ValueError, match="Apague essa linha do .env"):
+        salvar_oficina(carregar_oficina("exemplo"))
+    assert not (pasta / "minha_oficina.toml").exists()

@@ -39,9 +39,11 @@ After changing `.env`, stop the server and start it again.
 
 With `REGISTRAR_CONVERSAS=sim` in `.env`, every question and answer is saved in `registros/conversas.txt` (only on my computer; this folder doesn't go to GitHub). I use it to check why Dust AI answered something in a certain way. With real customers, privacy (Brazil's LGPD law) has to come first before turning it on.
 
+**Saved conversations:** every conversation is saved in the browser (list on the left; on the phone, the menu button at the top), so you can open an old quote again, with the price and the calculation, and keep going. They stay only in that browser (client and team lists are separate) and photos and PDFs are not saved, only their names.
+
 ## Shop settings and calculator
 
-Each shop's values (hourly rate of each machine, price per kg of each material, taxes, margin and material loss) are in `oficinas/<name>.toml`. The `.env` file chooses which one to use (`OFICINA=exemplo`). The file `oficinas/exemplo.toml` has **fictitious values**, only for testing and demos, and every calculation made with it says so.
+Each shop's values (hourly rate of each machine, price per kg of each material, taxes, margin and material loss) are in `oficinas/<name>.toml`. By default Dust AI uses the one saved on the Empresa screen, or the example if nothing was saved; `OFICINA=<name>` in `.env` forces another file (with `OFICINA=exemplo` the Empresa screen can't save, and says so). The file `oficinas/exemplo.toml` has **fictitious values**, only for testing and demos, and every calculation made with it says so.
 
 **"Empresa" screen** (http://127.0.0.1:8000/empresa, button "Empresa" on the team screen; the old /oficina address still works): the shop owner changes the hourly rates, prices per kg, taxes, margin, loss and proposal validity, adds or removes machines, and clicks "Salvar". The next quote already uses the new values. It saves to `oficinas/minha_oficina.toml`, which doesn't go to GitHub (real prices), and the example file stays the same. Without `OFICINA` in `.env`, Dust AI uses `minha_oficina` if it exists, otherwise the example. Delete `minha_oficina.toml` to go back to the example. No password yet, same as the team screen.
 
@@ -59,6 +61,9 @@ If Google fails or takes more than 25 s, Dust AI switches to the backup model on
 Tools (in `motor_ia/ferramentas.py`):
 - `calcular_peso`: weight of the raw material (can be used with anyone).
 - `calcular_orcamento`: cost and selling price (only with the shop team).
+- `conferir_pedido`: what a quote request already has and what is missing (only with the shop team).
+- `sugerir_barra`: which bar a turned part comes from (see below).
+- `tolerancia_iso`: exact ISO 286 values for a hole or shaft tolerance (H7, h7, g6...) or a fit (H7/g6), up to Ø500 mm, and whether the fit is clearance, transition or press fit. The table is in `calculos/tolerancias.py`, copied from the official free copy of the standard (IS 919, identical to ISO 286), and the tests check it against the standard's ready-made tables.
 
 On the customer screen, the weight is only calculated if the customer asks for it (checked in the code).
 
@@ -107,6 +112,7 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 | `instrucoes_sistema.md` | Rules for both screens: what never to invent, how to talk, size and format of the answers. |
 | `instrucoes_cliente.md` / `instrucoes_equipe.md` | Rules only for the customer screen / only for the shop team screen. |
 | `conhecimento/glossario.md` | Machining and metal fabrication terms, shop-floor slang and what each one changes in a quote. Every `.md` in this folder goes to the AI. Changes apply on the next message. |
+| `conhecimento/tabelas.md` | Small standard tables the AI reads directly: general tolerances (ISO 2768-1), metric thread pitches (ISO 262), roughness N grades (ISO 1302) and the roughness each process can reach. Each one has its source at the top of the file. |
 | `.env` | Local settings (doesn't go to GitHub). |
 
 ## Next steps

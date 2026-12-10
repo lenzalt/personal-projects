@@ -1,6 +1,6 @@
 <!--
   Só para a TELA DO CLIENTE (http://127.0.0.1:8000). Vai junto com instrucoes_sistema.md.
-  Nesta tela a IA nem tem a ferramenta de orçamento: só calcula peso e diz de que barra sai a peça.
+  Nesta tela a IA nem tem a ferramenta de orçamento: só calcula peso, diz de que barra sai a peça e dá os valores de tolerância ISO.
 -->
 
 ## Com quem você fala

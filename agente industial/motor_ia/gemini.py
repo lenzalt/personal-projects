@@ -65,6 +65,13 @@ def _so_duvida(texto: str) -> bool:
         r"por ?qu|o que|quando|onde|quanto pesa|explica|me explica)\b", t))
 
 
+def _folga_num_prensado(texto: str, calculos: list[str]) -> bool:
+    """A calculadora disse ajuste prensado e a IA chamou a interferência de folga ("folga mínima de 0,001")."""
+    prensado = any("Ajuste com interferência" in c for c in calculos)
+    return prensado and bool(re.search(r"\bfolgas?\s+(m[ií]nima|m[aá]xima|de\s+\d|at[eé]|entre|fica|vai)",
+                                       texto, re.IGNORECASE))
+
+
 def _demorou(erro: Exception) -> bool:
     """O Google não respondeu dentro do LIMITE_ESPERA_MS. A biblioteca do Google usa um httpx
     próprio (httpx2), por isso a conferência é pelo nome do erro."""
@@ -162,6 +169,7 @@ class MotorGemini(MotorIA):
         conferencia = None  # a última lista do que falta, feita pelo código
         usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava da lista não age)
         ja_pediu_barra = False  # trava do "consultei a tabela" sem consultar (só no cliente)
+        ja_corrigiu_ajuste = False  # trava da interferência chamada de folga
 
         orcando = tela == "equipe" and not _so_duvida(historico[-1].texto)  # travas de orçamento
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
@@ -219,6 +227,14 @@ class MotorGemini(MotorIA):
                             "[Aviso do sistema, não da pessoa] A pessoa perguntou da barra ou do sobremetal e "
                             "você não usou sugerir_barra. Chame sugerir_barra com o material e o diâmetro da peça "
                             "pronta. Se faltar um dos dois, pergunte só isso, sem comentar este aviso."))]))
+                        continue
+                    # Trava: ajuste prensado descrito como folga (o número certo com a palavra errada).
+                    if _folga_num_prensado(texto, calculos) and not ja_corrigiu_ajuste:
+                        ja_corrigiu_ajuste = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] O ajuste é prensado: não existe folga. Refaça a "
+                            "resposta chamando esses valores de interferência, sem a palavra folga."))]))
                         continue
                     # Trava: chegou arquivo e a resposta não cita nenhuma medida = pulou a leitura.
                     if historico[-1].anexos and not _cita_medidas(texto) and not ja_pediu_leitura:

@@ -103,6 +103,10 @@ def salvar_oficina(oficina: Oficina) -> str:
     """Grava o cadastro e devolve o nome do arquivo. O exemplo nunca é sobrescrito."""
     ativa = nome_oficina_ativa()
     destino = PASTA_OFICINAS / f"{'minha_oficina' if ativa == 'exemplo' else ativa}.toml"
+    if os.getenv("OFICINA", "").strip() not in ("", destino.stem):
+        # senão grava em minha_oficina, mas o .env continua mandando usar o exemplo e nada muda
+        raise ValueError(f"O arquivo .env manda usar o cadastro \"{ativa}\" (linha OFICINA={ativa}). "
+                         "Apague essa linha do .env e reinicie a Dust para salvar os seus valores.")
     conteudo = _toml(oficina)
     Oficina.model_validate(tomllib.loads(conteudo))  # confere antes de gravar: nada de arquivo quebrado
     temporario = destino.with_suffix(".tmp")

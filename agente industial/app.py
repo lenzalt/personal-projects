@@ -143,7 +143,10 @@ def ver_oficina() -> dict:
 @app.put("/api/oficina")
 def salvar_cadastro(oficina: Oficina) -> dict:
     """Grava o cadastro editado na tela (o Pydantic já conferiu os números)."""
-    return {"arquivo": salvar_oficina(oficina)}
+    try:
+        return {"arquivo": salvar_oficina(oficina)}
+    except ValueError as erro:  # o .env manda usar outro cadastro: a tela mostra o motivo
+        raise HTTPException(status_code=409, detail=str(erro)) from erro
 
 
 @app.get("/api/status")

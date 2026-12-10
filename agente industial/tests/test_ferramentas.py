@@ -213,6 +213,14 @@ def test_conferir_pedido_completo_nao_falta_nada():
     assert "Bruto: barra redonda Ø50,8 x 505 mm" in r.conferencia["tenho"]
 
 
+def test_materiais_novos_tem_sobremetal():
+    # Valores do Fernando (10/12/2026): A36 laminado 2 mm, sem trefilado; 5052 laminado 1,5 e trefilado 0,5.
+    tela = executar("sugerir_barra", {"material": "aco_a36", "diametro_pronto_mm": 40}, OFICINA).para_tela
+    assert "Barra laminada" in tela and "bruto de Ø42 mm" in tela and "trefilada" not in tela
+    tela = executar("sugerir_barra", {"material": "aluminio_5052", "diametro_pronto_mm": 40}, OFICINA).para_tela
+    assert "bruto de Ø41,5 mm" in tela and "bruto de Ø40,5 mm" in tela
+
+
 def test_conferir_material_fora_do_cadastro_pede_preco():
     r = executar("conferir_pedido", {"material": "Aço 52100", "material_do_cliente": False}, OFICINA)
     assert "preço do kg de Aço 52100 (não está no cadastro)" in r.conferencia["falta"]
@@ -220,9 +228,9 @@ def test_conferir_material_fora_do_cadastro_pede_preco():
 
 def test_barra_1045_trefilada_para_eixo_50():
     r = executar("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 50, "trefilada": True}, OFICINA)
-    assert "bruto de Ø50,5 a Ø51,5 mm" in r.para_tela           # 1045 trefilado: 0,5 a 1,5 mm
-    assert 'menor barra comercial que serve: 2" (Ø50,8 mm)' in r.para_tela
-    assert 'na barra 1.7/8" (Ø47,63 mm) cabe peça até Ø47,13 mm' in r.para_tela
+    assert "sobremetal de referência 1 mm no diâmetro: bruto de Ø51 mm" in r.para_tela  # 1045 trefilado: 1 mm
+    assert 'menor barra comercial que serve: 2.1/16" (Ø52,39 mm)' in r.para_tela
+    assert 'na barra 2" (Ø50,8 mm) cabe peça até Ø49,8 mm' in r.para_tela
 
 
 def test_trefilado_sem_tabela_de_bitolas_so_da_o_bruto():
@@ -240,14 +248,16 @@ def test_barra_laminada_so_da_o_bruto():
 
 
 def test_barra_sem_referencia_pergunta():
-    r = executar("sugerir_barra", {"material": "tecnil", "diametro_pronto_mm": 50}, OFICINA)
+    r = executar("sugerir_barra", {"material": "aco_52100", "diametro_pronto_mm": 50}, OFICINA)
     assert "Não há referência de sobremetal" in r.para_ia["erro"]
+    ptfe = executar("sugerir_barra", {"material": "ptfe", "diametro_pronto_mm": 50}, OFICINA).para_tela
+    assert "bruto de Ø53 mm" in ptfe and "bruto de Ø52 mm" in ptfe  # Fernando, 10/12/2026: PTFE 3 e 2 mm
 
 
 def test_sem_dizer_o_tipo_mostra_laminada_e_trefilada():
     r = executar("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 50}, OFICINA)
-    assert "Barra laminada:" in r.para_tela and "bruto de Ø52 a Ø53 mm" in r.para_tela
-    assert "Barra trefilada:" in r.para_tela and 'menor barra comercial que serve: 2"' in r.para_tela
+    assert "Barra laminada:" in r.para_tela and "bruto de Ø52 mm" in r.para_tela
+    assert "Barra trefilada:" in r.para_tela and 'menor barra comercial que serve: 2.1/16"' in r.para_tela
     assert len(r.para_ia["casos"]) == 2
 
 
@@ -255,7 +265,7 @@ def test_bruto_fora_da_faixa_de_compra_avisa():
     r = executar("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 100, "trefilada": True}, OFICINA)
     assert "fora da faixa comum de compra (Ø6 a Ø80 mm)" in r.para_tela   # 1045 trefilado vai até 80
     assert "menor barra comercial" not in r.para_tela
-    assert "Barra laminada:" in r.para_tela and "bruto de Ø102 a Ø103 mm" in r.para_tela  # alternativa
+    assert "Barra laminada:" in r.para_tela and "bruto de Ø102 mm" in r.para_tela  # alternativa
     dentro = executar("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 50, "trefilada": True}, OFICINA)
     assert "fora da faixa" not in dentro.para_tela
 
@@ -267,3 +277,37 @@ def test_com_comprimento_mostra_o_bruto_no_comprimento():
     assert "Comprimento do bruto: 303 a 305 mm" in r.para_tela
     sem = executar("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 40}, OFICINA)
     assert "Comprimento do bruto" not in sem.para_tela
+
+
+def test_trava_recusa_frete_que_a_pessoa_nao_disse():
+    # Caso da auditoria (10/12/2026): a pessoa disse só "com frete CIF" e a IA pôs R$ 380.
+    pedido = {**EIXO, "terceiros": [{"descricao": "Frete CIF", "valor_lote": 380}]}
+    erro = executar("calcular_orcamento", pedido, OFICINA, "20 eixos Ø50 x 500, com frete CIF").para_ia["erro"]
+    assert "valor_lote de Frete CIF = 380" in erro
+    assert "erro" not in executar("calcular_orcamento", pedido, OFICINA,
+                                  "20 eixos, frete CIF de R$ 380,00").para_ia
+
+
+def test_medida_da_peca_nao_vale_como_valor():
+    # Caso da auditoria: o 50 do "Ø50" virou a hora do torno (R$ 50 em vez dos R$ 140 do cadastro).
+    pedido = {**EIXO, "operacoes": [{"maquina": "torno_cnc", "setup_horas": 1.5,
+                                     "horas_por_peca": 0.4, "valor_hora": 50}], "margem_percentual": 20}
+    erro = executar("calcular_orcamento", pedido, OFICINA, "20 eixos Ø50 x 500, torno 1,5 h e 0,4 h").para_ia["erro"]
+    assert "valor_hora de torno_cnc = 50" in erro and "margem_percentual = 20" in erro
+    assert "erro" not in executar("calcular_orcamento", pedido, OFICINA,
+                                  "20 eixos Ø50, torno a 50/h, margem de 20%").para_ia
+
+
+def test_resposta_com_medida_escrita_como_reais_e_pega():
+    from motor_ia.ferramentas import reais_sem_fonte
+    assert reais_sem_fonte("A hora fica em R$ 50.", "eixo Ø50 x 300") == ["50"]
+    assert reais_sem_fonte("A hora fica em R$ 50.", "torno a R$ 50 a hora") == []
+
+
+def test_aluminio_6351_e_inox_420_tem_sobremetal():
+    # Valores do Fernando (10/12/2026): 6351 laminado 1 a 3 mm, trefilado 0,2 a 0,5 mm; 420 laminado 2 a 4 mm.
+    tela = executar("sugerir_barra", {"material": "aluminio_6351", "diametro_pronto_mm": 40}, OFICINA).para_tela
+    assert "bruto de Ø41 a Ø43 mm" in tela and "bruto de Ø40,2 a Ø40,5 mm" in tela
+    tela = executar("sugerir_barra", {"material": "inox_420", "diametro_pronto_mm": 40, "trefilada": False},
+                    OFICINA).para_tela
+    assert "Barra laminada" in tela and "bruto de Ø42 a Ø44 mm" in tela

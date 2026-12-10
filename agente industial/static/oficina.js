@@ -103,6 +103,7 @@ function mostrar(oficina) {
 
 // O servidor responde 422 com a lista do que está errado; mostra a explicação dele em português
 function mensagemDeErro(dados) {
+  if (typeof dados?.detail === "string") return dados.detail;  // explicação pronta do servidor
   const erros = Array.isArray(dados?.detail) ? dados.detail : [];
   const nossas = erros.map((e) => e.msg || "").filter((m) => m.startsWith("Value error, "))
     .map((m) => m.replace("Value error, ", ""));

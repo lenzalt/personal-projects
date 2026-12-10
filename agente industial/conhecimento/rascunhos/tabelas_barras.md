@@ -6,23 +6,32 @@
 
 ## Sobremetal de referência, peça torneada (mm no diâmetro)
 
-Fonte: Fernando (09/12/2026). É referência: a oficina confirma.
+Fonte: Fernando (09/12/2026; alumínio 6351, inox 420, 8620, A36, H13, P20, VC131, alumínio 5052, plásticos e o valor
+único de 1020/1045 em 10/12/2026). É referência: a oficina confirma.
+Antes, 1020/1045 eram faixas: laminado 2 a 3; trefilado 0,5 a 1 (1020) e 0,5 a 1,5 (1045).
 
 | Material | laminada / fundida | trefilada |
 |---|---|---|
 | Aço SAE 1010 | — | 0,5 a 1 |
-| Aço SAE 1020 | 2 a 3 | 0,5 a 1 |
+| Aço SAE 1020 | 2 | 1 |
 | Aço SAE 1035 | — | 0,5 a 1 |
-| Aço SAE 1045 | 2 a 3 | 0,5 a 1,5 |
+| Aço SAE 1045 | 2 | 1 |
+| Aço SAE 8620, H13, P20 e VC131 | 2 | 1 |
+| Aço ASTM A36 | 2 | — |
 | Aço SAE 4140 | 2 a 3 | 1 a 2 |
 | Aço SAE 4340 | 2 a 4 | 1 a 2 |
 | Inox 303 | — | 0,5 a 1 |
 | Inox 304 e 316 | 2 a 3 | 0,5 a 1 |
+| Inox 420 | 2 a 4 | 0,2 a 0,5 |
 | Ferro fundido cinzento e nodular | 2 a 4 | — |
 | Alumínio 6061 e 7075 | 1 a 2 | 0,5 a 1 |
+| Alumínio 5052 | 1,5 | 0,5 |
+| Alumínio 6351 | 1 a 3 | 0,2 a 0,5 |
 | Bronze | 1 a 2 | 0,5 a 1 |
 | Latão e cobre | 1 a 2 | 0,3 a 0,8 |
 | Titânio | 2 a 3 | — |
+| Tecnil, poliacetal e celeron | 2 | 1 |
+| PTFE e UHMW | 3 | 2 |
 
 ## Sobremetal no comprimento
 

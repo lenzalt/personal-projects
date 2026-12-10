@@ -26,7 +26,7 @@ from calculos.cadastro import MaterialCadastro, Oficina
 from calculos.materiais import DENSIDADES_G_CM3
 from calculos.orcamento import _brl
 from calculos.peso import peso_barra_redonda, peso_bloco, peso_tubo_redondo
-from calculos import barras
+from calculos import barras, tolerancias
 import propostas
 
 
@@ -151,6 +151,13 @@ class EntradaBarra(BaseModel):
         "true se a pessoa disse barra trefilada; false se disse laminada. Se ela não disse, deixe vazio."))
 
 
+class EntradaTolerancia(BaseModel):
+    classe: str = Field(description=(
+        'Código ISO exatamente como a pessoa escreveu, com a mesma letra maiúscula (furo) ou minúscula '
+        '(eixo): "H7", "h7", "g6", ou um ajuste furo/eixo como "H7/g6".'))
+    diametro_mm: float = Field(gt=0, description="Medida nominal em mm (ex.: 50 para Ø50 h7).")
+
+
 # --- Funções auxiliares ------------------------------------------------------
 
 def _n(valor: float) -> str:
@@ -225,33 +232,49 @@ def _numeros_no_texto(texto: str) -> set[float]:
     return numeros
 
 
+# Número escrito COMO dinheiro ou porcentagem. Uma medida ("eixo Ø50") ou uma quantidade ("20 peças")
+# não vale como valor: senão a IA poderia usar o 50 do Ø50 como hora da máquina e a trava deixaria passar.
+DINHEIRO = re.compile(r"R\$\s*\d[\d.,]*|\d[\d.,]*\s*(?:reais|/\s*(?:h|kg|p[çc]|pe[çc]a)\b|"
+                      r"por\s+(?:hora|kg|quilo|p[çc]|pe[çc]a)\b)", re.IGNORECASE)
+PORCENTAGEM = re.compile(r"\d[\d.,]*\s*(?:%|por\s*cento)", re.IGNORECASE)
+
+
+def _valores_escritos(texto: str, jeito: re.Pattern) -> set[float]:
+    return _numeros_no_texto(" ".join(jeito.findall(texto)))
+
+
 def reais_sem_fonte(texto_da_ia: str, fontes: str) -> list[str]:
     """Valores em R$ que a IA escreveu e que não aparecem nas fontes (contas da calculadora e
     falas da pessoa). Se a lista não vier vazia, a IA inventou um valor."""
-    permitidos = _numeros_no_texto(fontes)
+    permitidos = _valores_escritos(fontes, DINHEIRO)
     return [escrito for escrito in re.findall(r"R\$\s*(\d[\d.,]*\d|\d)", texto_da_ia)
             if not any(abs(v - n) < 0.005 for v in _numeros_no_texto(escrito) for n in permitidos)]
 
 
 def _conferir_valores_ditos(entrada: EntradaOrcamento, falas_da_pessoa: str) -> None:
     """Trava contra valor inventado: todo valor que substitui o cadastro (hora da máquina, preço
-    do kg, perda, impostos, margem) precisa aparecer no que a pessoa escreveu."""
-    numeros = _numeros_no_texto(falas_da_pessoa)
-    conferir: list[tuple[str, float | None]] = [
-        ("impostos_percentual", entrada.impostos_percentual),
-        ("margem_percentual", entrada.margem_percentual),
+    do kg, perda, impostos, margem) e todo serviço de fora (frete, tratamento...) precisa estar no
+    que a pessoa escreveu, como dinheiro ("R$ 120", "120/h") ou porcentagem ("25%")."""
+    reais = _valores_escritos(falas_da_pessoa, DINHEIRO)
+    porcentagens = _valores_escritos(falas_da_pessoa, PORCENTAGEM)
+    conferir: list[tuple[str, float | None, set[float]]] = [
+        ("impostos_percentual", entrada.impostos_percentual, porcentagens),
+        ("margem_percentual", entrada.margem_percentual, porcentagens),
     ]
     for m in entrada.materiais:
-        conferir += [(f"preco_kg de {m.material}", m.preco_kg),
-                     (f"perda_percentual de {m.material}", m.perda_percentual)]
+        conferir += [(f"preco_kg de {m.material}", m.preco_kg, reais),
+                     (f"perda_percentual de {m.material}", m.perda_percentual, porcentagens)]
     for o in entrada.operacoes:
-        conferir.append((f"valor_hora de {o.maquina}", o.valor_hora))
+        conferir.append((f"valor_hora de {o.maquina}", o.valor_hora, reais))
+    for t in entrada.terceiros:  # zero = parte não usada (só por peça ou só do lote)
+        conferir += [(f"valor_por_peca de {t.descricao}", t.valor_por_peca or None, reais),
+                     (f"valor_lote de {t.descricao}", t.valor_lote or None, reais)]
 
-    inventados = [f"{campo} = {_n(valor)}" for campo, valor in conferir
-                  if valor is not None and not any(abs(valor - n) < 0.005 for n in numeros)]
+    inventados = [f"{campo} = {_n(valor)}" for campo, valor, ditos in conferir
+                  if valor is not None and not any(abs(valor - n) < 0.005 for n in ditos)]
     if inventados:
         raise ValueError(
-            f"Estes valores não aparecem no que a pessoa escreveu: {'; '.join(inventados)}. "
+            f"Estes valores não aparecem como R$ ou % no que a pessoa escreveu: {'; '.join(inventados)}. "
             "Nunca invente valores. Deixe o campo vazio para usar o cadastro ou, se a máquina ou "
             "o material não estiver no cadastro, pergunte o valor à pessoa.")
 
@@ -380,7 +403,11 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
         m = entrada.materiais[0]
         bruto = {"material": m.material, "forma": m.forma,
                  "medidas": {c: getattr(m, c) for c in MEDIDAS_POR_FORMA[m.forma]}}
-        achados = propostas.parecidos(bruto)
+        try:
+            achados = propostas.parecidos(bruto)
+        except (OSError, ValueError) as erro:  # arquivo de propostas estragado: a conta sai sem a comparação
+            print(f"[Dust AI] Não consegui ler registros/propostas.jsonl: {erro!r}")
+            achados = []
         if achados:  # só na memória (tela da equipe): a IA não vê nem mexe no preço
             linhas = [f"• nº {p.numero:04d} ({p.data:%d/%m/%Y}): {p.item.descricao_peca}, "
                       f"{p.item.quantidade} pç a {_brl(p.item.preco_unitario)}/pç" for p in achados]
@@ -469,9 +496,10 @@ def _caso_barra(material: str, d: float, trefilada: bool) -> tuple[list[str], di
     # "laminada" só para aço e inox; alumínio, bronze, ferro fundido etc. vêm de outro jeito
     tipo = "trefilada" if trefilada else ("laminada" if material.startswith(("aco_", "inox_")) else "não trefilada")
     minimo, maximo = d + faixa[0], d + faixa[1]
+    um_valor = faixa[0] == faixa[1]  # o Fernando deu valor único para alguns materiais, não faixa
     linhas = [f"Barra {tipo}:",
-              f"  sobremetal de referência {_n(faixa[0])} a {_n(faixa[1])} mm no diâmetro: "
-              f"bruto de Ø{_n(minimo)} a Ø{_n(maximo)} mm"]
+              f"  sobremetal de referência {_n(faixa[0])}" + ("" if um_valor else f" a {_n(faixa[1])}")
+              + f" mm no diâmetro: bruto de Ø{_n(minimo)}" + ("" if um_valor else f" a Ø{_n(maximo)}") + " mm"]
     dados: dict[str, Any] = {"tipo": tipo, "bruto_minimo_mm": minimo, "bruto_maximo_mm": maximo}
     compra = barras.faixa_de_compra(material, trefilada)
     if compra and not (compra[0] <= minimo <= compra[1]):
@@ -525,6 +553,68 @@ def _sugerir_barra(entrada: EntradaBarra, oficina: Oficina) -> ResultadoFerramen
     )
 
 
+def _mm(micrometros: float) -> str:
+    """-25 -> '-0,025'; 10.5 -> '0,0105' (mm, como no desenho)."""
+    texto = f"{micrometros / 1000:.4f}"
+    return (texto[:-1] if texto.endswith("0") else texto).replace(".", ",")
+
+
+def _desvio(micrometros: float) -> str:
+    """Como no desenho: +0,025, 0, -0,009."""
+    return "0" if micrometros == 0 else ("+" if micrometros > 0 else "") + _mm(micrometros)
+
+
+def _faixa_iso(classe: str, d: float) -> tuple[str, float, float, list[str]]:
+    superior, inferior = tolerancias.desvios(classe, d)
+    tipo = "furo" if classe[0].isupper() else "eixo"
+    linhas = [f"{tipo.capitalize()} Ø{_n(d)} {classe}: de {_mm(d * 1000 + inferior)} a "
+              f"{_mm(d * 1000 + superior)} mm (desvios {_desvio(superior)} / {_desvio(inferior)} mm; "
+              f"faixa de {_mm(superior - inferior)} mm)"]
+    return tipo, superior, inferior, linhas
+
+
+def _tolerancia_iso(entrada: EntradaTolerancia, oficina: Oficina) -> ResultadoFerramenta:
+    d = entrada.diametro_mm
+    classes = [c.strip() for c in entrada.classe.split("/")]
+    if len(classes) > 2 or not all(classes):
+        raise ValueError('Mande uma classe ("h7") ou um ajuste furo/eixo ("H7/g6").')
+    linhas: list[str] = []
+    para_ia: dict[str, Any] = {}
+    faixas = {}
+    for classe in classes:
+        tipo, superior, inferior, texto = _faixa_iso(classe, d)
+        faixas[tipo] = (superior, inferior)
+        linhas += texto
+        para_ia[classe] = {"tipo": tipo, "desvio_superior_mm": superior / 1000,
+                           "desvio_inferior_mm": inferior / 1000}
+    if len(classes) == 2:
+        if set(faixas) != {"furo", "eixo"}:
+            raise ValueError("No ajuste, o furo vem em maiúscula e o eixo em minúscula (ex.: H7/g6).")
+        (furo_sup, furo_inf), (eixo_sup, eixo_inf) = faixas["furo"], faixas["eixo"]
+        folga_max, folga_min = furo_sup - eixo_inf, furo_inf - eixo_sup
+        # Para a IA, campos com o nome certo: ela trocava "interferência" por "folga" ao resumir.
+        if folga_min >= 0:
+            tipo = f"com folga: de {_mm(folga_min)} a {_mm(folga_max)} mm"
+            para_ia["ajuste"] = {"tipo": "com folga (o eixo entra solto)",
+                                 "folga_minima_mm": folga_min / 1000, "folga_maxima_mm": folga_max / 1000}
+        elif folga_max <= 0:
+            tipo = f"com interferência (prensado): de {_mm(-folga_max)} a {_mm(-folga_min)} mm"
+            para_ia["ajuste"] = {"tipo": "com interferência (prensado; NÃO tem folga)",
+                                 "interferencia_minima_mm": -folga_max / 1000,
+                                 "interferencia_maxima_mm": -folga_min / 1000}
+        else:
+            tipo = (f"de transição: pode sair com folga de até {_mm(folga_max)} mm ou "
+                    f"interferência de até {_mm(-folga_min)} mm")
+            para_ia["ajuste"] = {"tipo": "de transição (pode sair com folga ou com interferência)",
+                                 "folga_maxima_mm": folga_max / 1000, "interferencia_maxima_mm": -folga_min / 1000}
+        linhas.append(f"Ajuste {tipo}")
+    linhas.append("Fonte: norma ISO 286-1")
+    return ResultadoFerramenta(
+        para_ia={**para_ia, "aviso": "Este resultado já aparece na tela. Não repita todos os números."},
+        para_tela="\n".join(linhas),
+    )
+
+
 # --- Lista de ferramentas e quem executa -------------------------------------
 
 @dataclass(frozen=True)
@@ -569,13 +659,22 @@ FERRAMENTAS = [
         entrada=EntradaBarra,
         funcao=_sugerir_barra,
     ),
+    Ferramenta(
+        nome="tolerancia_iso",
+        descricao=("Dá os valores exatos de uma tolerância ISO (H7, h7, g6, k6, js7...) ou de um ajuste "
+                   "furo/eixo (H7/g6, H7/p6), pela tabela da norma ISO 286: medida mínima e máxima, "
+                   "e se o ajuste fica com folga, de transição ou prensado. Use sempre que precisar do "
+                   "valor em mm de uma tolerância ISO; nunca diga esses valores de cabeça."),
+        entrada=EntradaTolerancia,
+        funcao=_tolerancia_iso,
+    ),
 ]
 
 
 # Quais ferramentas cada tela tem. O cliente não tem a de orçamento: não há como a IA
 # dar preço ou pedir tempo de máquina a um cliente, mesmo que ela queira.
 FERRAMENTAS_POR_TELA = {
-    "cliente": [f for f in FERRAMENTAS if f.nome in ("calcular_peso", "sugerir_barra")],
+    "cliente": [f for f in FERRAMENTAS if f.nome in ("calcular_peso", "sugerir_barra", "tolerancia_iso")],
     "equipe": FERRAMENTAS,
 }
 

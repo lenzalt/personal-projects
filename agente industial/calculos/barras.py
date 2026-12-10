@@ -2,7 +2,12 @@
 Barra comercial e sobremetal: de que barra sai uma peça torneada.
 
 Fontes:
-- Sobremetal no diâmetro, peça torneada: Fernando (09/12/2026). É referência; a oficina confirma.
+- Sobremetal no diâmetro, peça torneada: Fernando (09/12/2026; alumínio 6351 e inox 420 em 10/12/2026;
+  8620, A36, H13, P20, VC131, alumínio 5052, plásticos e o valor único de 1020/1045 em 10/12/2026).
+  Antes, 1020/1045 eram faixas: laminado 2 a 3 mm; trefilado 0,5 a 1 (1020) e 0,5 a 1,5 (1045).
+  É referência; a empresa confirma.
+  Para orçamento de torno ele usaria (10/12/2026, ainda não usado pela ferramenta): alumínio 6351
+  laminado +2 mm, trefilado +0,5 mm; inox 420 laminado +3 mm, trefilado +0,5 mm.
 - Bitolas de barra redonda trefilada SAE 1020/1045 (H11): Aços Granjo,
   https://acosgranjo.com.br/produto-barras-redonda-trefilada.html (lida em 09/12/2026).
 """
@@ -10,20 +15,33 @@ Fontes:
 # (mínimo, máximo) de sobremetal no diâmetro, em mm, por chave de material do cadastro.
 # Barra laminada (ou fundida, no caso de ferro fundido e bronze):
 SOBREMETAL_DIAMETRO_MM: dict[str, tuple[float, float]] = {
-    "aco_1020": (2, 3),
-    "aco_1045": (2, 3),
+    "aco_1020": (2, 2),
+    "aco_1045": (2, 2),
+    "aco_8620": (2, 2),
+    "aco_a36": (2, 2),
+    "aco_h13": (2, 2),
+    "aco_p20": (2, 2),
+    "aco_vc131": (2, 2),
     "aco_4140": (2, 3),
     "aco_4340": (2, 4),
     "inox_304": (2, 3),
     "inox_316": (2, 3),
+    "inox_420": (2, 4),
     "ferro_fundido_cinzento": (2, 4),
     "ferro_fundido_nodular": (2, 4),
     "aluminio_6061": (1, 2),
+    "aluminio_5052": (1.5, 1.5),
+    "aluminio_6351": (1, 3),
     "aluminio_7075": (1, 2),
     "bronze_tm23": (1, 2),
     "latao": (1, 2),
     "cobre": (1, 2),
     "titanio": (2, 3),
+    "tecnil": (2, 2),
+    "poliacetal": (2, 2),
+    "ptfe": (3, 3),
+    "uhmw": (3, 3),
+    "celeron": (2, 2),
 }
 # No comprimento total, para facear as duas pontas no torno (eixo comum, sem precisão especial).
 # Fonte: Fernando (09/12/2026).
@@ -32,19 +50,31 @@ SOBREMETAL_COMPRIMENTO_MM = (3, 5)
 # Barra trefilada (já vem com medida mais justa):
 SOBREMETAL_TREFILADO_MM: dict[str, tuple[float, float]] = {
     "aco_1010": (0.5, 1),
-    "aco_1020": (0.5, 1),
+    "aco_1020": (1, 1),
     "aco_1035": (0.5, 1),
-    "aco_1045": (0.5, 1.5),
+    "aco_1045": (1, 1),
+    "aco_8620": (1, 1),
+    "aco_h13": (1, 1),
+    "aco_p20": (1, 1),
+    "aco_vc131": (1, 1),
     "aco_4140": (1, 2),
     "aco_4340": (1, 2),
     "inox_303": (0.5, 1),
     "inox_304": (0.5, 1),
     "inox_316": (0.5, 1),
+    "inox_420": (0.2, 0.5),
     "aluminio_6061": (0.5, 1),
+    "aluminio_5052": (0.5, 0.5),
+    "aluminio_6351": (0.2, 0.5),
     "aluminio_7075": (0.5, 1),
     "latao": (0.3, 0.8),
     "cobre": (0.3, 0.8),
     "bronze_tm23": (0.5, 1),
+    "tecnil": (1, 1),
+    "poliacetal": (1, 1),
+    "ptfe": (2, 2),
+    "uhmw": (2, 2),
+    "celeron": (1, 1),
 }
 
 # Faixa de diâmetros que se compra (mm), por (material, trefilada). Fonte: Fernando (09/12/2026).

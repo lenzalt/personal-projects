@@ -66,7 +66,7 @@ class Proposta(PedidoProposta):
 def salvar(pedido: PedidoProposta, oficina: Oficina, arquivo: Path = ARQUIVO_PROPOSTAS) -> Proposta:
     # shortcut: o número é "última + 1" sem trava de arquivo; com várias pessoas aprovando
     # ao mesmo tempo, passar para um banco de dados (SQLite).
-    numero = len(listar(arquivo)) + 1
+    numero = max((p.numero for p in listar(arquivo)), default=0) + 1  # maior + 1: apagar uma linha não repete número
     proposta = Proposta(**pedido.model_dump(), numero=numero, data=date.today(), oficina=oficina.nome,
                         ficticio=oficina.ficticio, validade_dias=oficina.validade_proposta_dias)
     arquivo.parent.mkdir(exist_ok=True)

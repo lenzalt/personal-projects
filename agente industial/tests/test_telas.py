@@ -10,9 +10,10 @@ from motor_ia.ferramentas import FERRAMENTAS_POR_TELA
 from motor_ia.gemini import MotorGemini
 
 
-def test_cliente_so_tem_peso_e_barra():
-    assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso", "sugerir_barra"]
-    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {"calcular_peso", "calcular_orcamento", "conferir_pedido", "sugerir_barra"}
+def test_cliente_so_tem_peso_barra_e_tolerancia():
+    assert [f.nome for f in FERRAMENTAS_POR_TELA["cliente"]] == ["calcular_peso", "sugerir_barra", "tolerancia_iso"]
+    assert {f.nome for f in FERRAMENTAS_POR_TELA["equipe"]} == {
+        "calcular_peso", "calcular_orcamento", "conferir_pedido", "sugerir_barra", "tolerancia_iso"}
 
 
 class _ModelsFalso:
@@ -185,7 +186,7 @@ def test_aviso_da_lista_nao_age_quando_a_ia_ja_usou_ferramenta():
     motor._gerar = lambda conversa, config: (pedidos.append(1), respostas[len(pedidos) - 1])[1]
     resposta = motor.responder([Mensagem(papel="usuario", texto="barra para eixo Ø50 1045 trefilado")], "equipe")
     assert resposta.texto == "Quer orçar também?"
-    assert len(pedidos) == 2 and 'barra comercial que serve: 2"' in resposta.calculos[0]
+    assert len(pedidos) == 2 and 'barra comercial que serve: 2.1/16"' in resposta.calculos[0]
 
 
 def test_cliente_que_pergunta_da_barra_sem_ferramenta_recebe_aviso():

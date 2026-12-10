@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Minha empresa</title>
+  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#17191c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/oficina.css">
+  <script>
+    // Tom quente é o padrão (escolhido em 09/12/2026). ?tom=frio mostra o tom antigo (e lembra); ?tom=quente volta.
+    (function () {
+      try {
+        const tom = new URLSearchParams(location.search).get("tom");
+        if (tom) localStorage.setItem("dust-tom", tom);
+        if (localStorage.getItem("dust-tom") === "frio") document.documentElement.dataset.tom = "frio";
+      } catch (erro) { /* navegador sem localStorage: fica o tom padrão */ }
+    })();
+  </script>
+  <script src="/static/oficina.js" defer></script>
+  <script src="/static/marca.js" defer></script>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="/equipe">
+      <span class="marca-nome">Dust</span>
+      <span class="marca-sub">Minha empresa</span>
+    </a>
+    <a class="botao-secundario" href="/equipe">Voltar ao chat</a>
+  </header>
+
+  <main>
+    <h1>Valores da empresa</h1>
+    <p class="intro">Os orçamentos usam estes valores. Salvou, vale na próxima conta.</p>
+    <noscript><p class="aviso">Esta tela precisa de JavaScript ligado no navegador.</p></noscript>
+    <p class="aviso" id="erro-carregar" hidden></p>
+
+    <form id="formulario" hidden>
+      <label class="exemplo" id="caixa-ficticio">
+        <input type="checkbox" name="ficticio">
+        <span><strong>Valores de exemplo.</strong> As contas mostram o aviso “valores fictícios”.
+          Desmarque quando os valores forem os seus.</span>
+      </label>
+
+      <fieldset>
+        <legend>Empresa</legend>
+        <div class="campos">
+          <label class="largo">Nome da empresa <input name="nome" required maxlength="100"></label>
+          <label class="largo">Regime tributário <input name="regime_tributario" maxlength="100"
+                 placeholder="Ex.: Simples Nacional"></label>
+          <label>Impostos (%) <input name="impostos_percentual" type="number" inputmode="decimal"
+                 min="0" max="99.99" step="0.01" required></label>
+          <label>Margem (%) <input name="margem_percentual" type="number" inputmode="decimal"
+                 min="0" max="99.99" step="0.01" required></label>
+          <label>Perda de material (%) <input name="perda_percentual" type="number" inputmode="decimal"
+                 min="0" max="99.99" step="0.01" required></label>
+          <label>Validade (dias) <input name="validade_proposta_dias" type="number"
+                 inputmode="numeric" min="1" step="1" required></label>
+        </div>
+        <p class="nota">Validade: quantos dias o preço da proposta vale. Impostos e margem são sobre o preço de venda e precisam somar menos de 100%.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Máquinas e mão de obra</legend>
+        <p class="nota">Valor da hora em R$.</p>
+        <ul class="lista" id="lista-maquinas"></ul>
+        <button type="button" class="botao-secundario" id="adicionar-maquina">Adicionar máquina</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Materiais</legend>
+        <p class="nota">Preço do kg em R$.</p>
+        <ul class="lista" id="lista-materiais"></ul>
+      </fieldset>
+
+      <div class="barra-salvar">
+        <p id="situacao" role="status" aria-live="polite"></p>
+        <button type="submit" class="botao-principal">Salvar</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

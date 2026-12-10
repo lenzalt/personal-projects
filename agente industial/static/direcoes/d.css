@@ -1,0 +1,17 @@
+/*
+  D · Aço revenido: o azul escuro que o aço pega quando é revenido.
+  Grafite com um fundo levemente azulado e o azul-aço nas superfícies da marca.
+  Host Grotesk: letra limpa, com um pouco mais de personalidade que as de sistema.
+*/
+:root {
+  --fundo: #16181c;
+  --superficie: #1f2329;
+  --linha: #2c323b;
+  --texto: #e9ebee;
+  --suave: #949ba5;
+  --tom: #223447;
+  --tom-claro: #9dbbd9;
+  --acao: #2c4660;
+  --sobre-acao: #eef3f8;
+  --letra: "Host Grotesk", system-ui, sans-serif;
+}

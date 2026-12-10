@@ -44,7 +44,7 @@ class Bruto(BaseModel):
     """O pedaço de material de onde sai a peça, já com o sobremetal."""
 
     material: str = Field(description=(
-        "Chave do material no cadastro da oficina (ex.: aco_1045). Se o material não estiver no "
+        "Chave do material no cadastro da empresa (ex.: aco_1045). Se o material não estiver no "
         "cadastro, NÃO troque por um parecido: escreva o nome como a pessoa disse (ex.: Aço 52100) "
         "e preencha densidade_parecida."))
     densidade_parecida: str | None = Field(default=None, description=(
@@ -305,7 +305,7 @@ def _calcular_peso(entrada: EntradaPeso, oficina: Oficina) -> ResultadoFerrament
             "peso_total_kg": _n(total),
             # Lido logo antes de a IA escrever: é aqui que o modelo leve mais obedece.
             "aviso": ("A conta do peso já aparece para a pessoa abaixo da sua resposta. "
-                      "Se a pessoa for cliente: o preço é feito pela equipe da oficina; peça só dados "
+                      "Se a pessoa for cliente: o preço é feito pela equipe da empresa; peça só dados "
                       "da peça (desenho ou foto, medidas, acabamento, prazo), nunca máquinas nem tempos, "
                       "e não diga que vai enviar ou repassar nada."),
         },
@@ -508,7 +508,7 @@ def _sugerir_barra(entrada: EntradaBarra, oficina: Oficina) -> ResultadoFerramen
         raise ValueError(f"Não há referência de sobremetal para {entrada.material!r}. "
                          "Pergunte à pessoa quanto de sobremetal ela deixa.")
     c = entrada.comprimento_pronto_mm
-    linhas = [f"Peça pronta Ø{_n(d)}" + (f" x {_n(c)}" if c else "") + " mm (referência: a oficina confirma)"]
+    linhas = [f"Peça pronta Ø{_n(d)}" + (f" x {_n(c)}" if c else "") + " mm (referência: a empresa confirma)"]
     for linhas_caso, _ in casos:
         linhas += linhas_caso
     para_ia: dict[str, Any] = {"casos": [dados for _, dados in casos]}
@@ -539,14 +539,14 @@ FERRAMENTAS = [
     Ferramenta(
         nome="calcular_peso",
         descricao=("Calcula o peso do material bruto de uma peça (por peça e total). "
-                   "Pode usar com qualquer pessoa, cliente ou equipe da oficina."),
+                   "Pode usar com qualquer pessoa, cliente ou equipe da empresa."),
         entrada=EntradaPeso,
         funcao=_calcular_peso,
     ),
     Ferramenta(
         nome="calcular_orcamento",
-        descricao=("Calcula custo e preço de venda com os valores do cadastro da oficina e devolve a "
-                   "memória de cálculo. Use só com a equipe da oficina, nunca com cliente. "
+        descricao=("Calcula custo e preço de venda com os valores do cadastro da empresa e devolve a "
+                   "memória de cálculo. Use só com a equipe da empresa, nunca com cliente. "
                    "Chame só quando a pessoa tiver informado material e medidas do bruto (ou o peso), "
                    "a quantidade e, para cada operação, a máquina, o setup e as horas por peça."),
         entrada=EntradaOrcamento,
@@ -638,7 +638,7 @@ def descrever_cadastro(oficina: Oficina) -> str:
     maquinas = "; ".join(f"{m.nome} ({chave})" for chave, m in oficina.maquinas.items())
     materiais = "; ".join(f"{m.nome} ({chave})" for chave, m in oficina.materiais.items())
     linhas = [
-        f"## Cadastro da oficina: {oficina.nome}",
+        f"## Cadastro da empresa: {oficina.nome}",
         f"Máquinas e mão de obra (chave entre parênteses): {maquinas}.",
         f"Materiais (chave entre parênteses): {materiais}.",
         "Os valores em R$ (hora, preço do kg, impostos, margem) ficam com a calculadora: "

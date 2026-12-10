@@ -4,7 +4,7 @@
   caldeiraria antes de usar com clientes de verdade.
   Formato de cada linha: **termo** (outros nomes): o que é. Orçamento: o que muda no custo.
   Pode editar à vontade: vale a partir da próxima mensagem, sem reiniciar o servidor.
-  NÃO coloque preços aqui: preço, hora-máquina e impostos são de cada oficina.
+  NÃO coloque preços aqui: preço, hora-máquina e impostos são de cada empresa.
 -->
 
 ## Glossário de usinagem e caldeiraria
@@ -13,7 +13,7 @@ Como ler: **termo** (outros nomes): o que é. Orçamento: o que muda no custo.
 
 **Desenho, medidas e tolerâncias**
 - **Desenho técnico** (desenho, projeto, prancha): documento com as medidas e exigências da peça. Arquivos comuns: PDF; DWG ou DXF (2D); STEP ou IGES (modelo 3D). Confirme a revisão do desenho (Rev. A, B...). Orçamento: sem desenho, o orçamento é só estimativa.
-- **Peça pela amostra** (fazer igual à velha, engenharia reversa): o cliente traz a peça gasta ou quebrada e a oficina mede para copiar. Orçamento: soma o tempo de medir e desenhar, e a amostra gasta traz risco de erro.
+- **Peça pela amostra** (fazer igual à velha, engenharia reversa): o cliente traz a peça gasta ou quebrada e a empresa mede para copiar. Orçamento: soma o tempo de medir e desenhar, e a amostra gasta traz risco de erro.
 - **Cota**: cada medida escrita no desenho.
 - **Ø** (diâmetro, diam.): numa peça redonda, Ø80 x 100 = diâmetro 80 mm e comprimento 100 mm. "Furo de 40" = furo com diâmetro de 40 mm.
 - **Décimo, centésimo, milésimo**: no chão de fábrica, um décimo = 0,1 mm; um centésimo = 0,01 mm; um milésimo = 0,001 mm (um mícron, µm). "±0,02" = mais ou menos dois centésimos.
@@ -102,19 +102,19 @@ Como ler: **termo** (outros nomes): o que é. Orçamento: o que muda no custo.
 - **Decapagem e passivação** (inox): a decapagem remove as manchas e os óxidos da solda; a passivação recompõe a proteção natural do inox.
 
 **Custo, preço e proposta**
-- **Hora-máquina**: valor por hora de uso de cada máquina. Cada oficina tem o seu, e cada máquina tem um valor diferente. Nunca chute.
+- **Hora-máquina**: valor por hora de uso de cada máquina. Cada empresa tem o seu, e cada máquina tem um valor diferente. Nunca chute.
 - **Hora-homem**: valor da hora de trabalho manual (solda, montagem, ajustagem, pintura).
 - **Lote**: quantidade de peças iguais feitas de uma vez. Quanto maior o lote, menor o preço por peça (o setup se divide).
-- **Pedido mínimo** (valor mínimo, lote mínimo): abaixo disso, não compensa para a oficina produzir.
+- **Pedido mínimo** (valor mínimo, lote mínimo): abaixo disso, não compensa para a empresa produzir.
 - **Material do cliente** (só mão de obra, industrialização): o cliente fornece o material e paga só o serviço. Muda a nota fiscal (remessa para industrialização).
 - **Terceiro** (terceirização, serviço de fora): etapa feita por outra empresa (tratamento térmico, pintura, galvanização, END, retífica). Entra no custo, com frete e prazo próprios.
 - **Refugo** (peça perdida) e **retrabalho** (refazer): tolerâncias apertadas e material caro aumentam o risco.
 - **Markup**: fator que transforma o custo em preço, cobrindo impostos e margem.
-- **Regime tributário** (Simples Nacional, Lucro Presumido, Lucro Real): define os impostos sobre a venda; cada oficina informa o seu. Nunca chute alíquotas.
-- **Proposta comercial**: além do preço, traz prazo de entrega, validade, condição de pagamento e frete (CIF: a oficina entrega e paga o frete; FOB: o cliente retira ou paga o frete). Orçamento: no CIF, o frete é custo da oficina e precisa entrar no preço.
-- **Condição de pagamento**: como e quando o cliente paga (à vista, antecipado, 30 dd, 30/60/90 dd, 50% no pedido e 50% na entrega). Orçamento: prazo longo é a oficina financiando o cliente; muitas dão desconto à vista ou cobram acréscimo no prazo.
+- **Regime tributário** (Simples Nacional, Lucro Presumido, Lucro Real): define os impostos sobre a venda; cada empresa informa o seu. Nunca chute alíquotas.
+- **Proposta comercial**: além do preço, traz prazo de entrega, validade, condição de pagamento e frete (CIF: a empresa entrega e paga o frete; FOB: o cliente retira ou paga o frete). Orçamento: no CIF, o frete é custo da empresa e precisa entrar no preço.
+- **Condição de pagamento**: como e quando o cliente paga (à vista, antecipado, 30 dd, 30/60/90 dd, 50% no pedido e 50% na entrega). Orçamento: prazo longo é a empresa financiando o cliente; muitas dão desconto à vista ou cobram acréscimo no prazo.
 - **Certificado de material e relatório dimensional**: documentos que alguns clientes exigem (origem e composição do material; medidas conferidas). Orçamento: custam tempo.
-- **Urgência**: prazo menor que o normal; pode mexer na fila da oficina e no preço.
+- **Urgência**: prazo menor que o normal; pode mexer na fila da empresa e no preço.
 
 **Peças comuns**
 - Usinagem: **eixo** (peça longa e redonda que gira ou transmite força), **bucha** (cilindro com furo que guia ou apoia um eixo), **flange** (disco com furos para unir tubos ou peças), **mancal** (suporte onde o eixo gira, com bucha ou rolamento), **polia**, **engrenagem**, **pino**, **luva** (tubo curto que une duas peças), **espaçador** (mantém uma distância), **chaveta** (trava uma peça no eixo).

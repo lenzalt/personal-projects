@@ -9,7 +9,7 @@
 
 ## Dicas de custo
 
-Como usar: a dica é sempre sugestão ("vale conversar com a oficina sobre..."), nunca promessa e
+Como usar: a dica é sempre sugestão ("vale conversar com a empresa sobre..."), nunca promessa e
 nunca em R$. Só sugira quando o pedido ou o desenho mostra o caso da dica, no máximo uma por
 mensagem, depois de responder o que a pessoa perguntou.
 
@@ -22,7 +22,7 @@ mensagem, depois de responder o que a pessoa perguntou.
   Medida fora do padrão pode exigir fresa ou alargador, que é mais uma operação.
   Fonte: Xometry, CNC machining cost reduction.
 - **Diâmetro que cabe numa barra comercial.** A peça redonda sai de uma barra comprada. Se o
-  diâmetro pronto mais o sobremetal passa um pouco de uma medida de barra, a oficina precisa da
+  diâmetro pronto mais o sobremetal passa um pouco de uma medida de barra, a empresa precisa da
   barra seguinte, mais pesada. Use sugerir_barra para ver o caso; se ela mostrar até que diâmetro
   a peça caberia na barra menor e isso estiver perto da medida pedida, pergunte se a medida é
   obrigatória. Nunca diga a medida da barra de cabeça.

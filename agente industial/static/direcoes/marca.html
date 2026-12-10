@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tom="quente">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Propostas de logo</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <!-- Propostas da escrita "Dust" (09/12/2026). Todas desenhadas aqui, sem imagem gerada por IA. -->
+  <style>
+    :root {
+      --fundo: #17191c; --superficie: #20242a; --linha: #2e343c;
+      --texto: #e8eaed; --suave: #959ca6; --detalhe: #a9c0d8; --poeira: 200, 214, 230;
+    }
+    [data-tom="quente"] { --texto: #ede6db; --suave: #a29b91; --detalhe: #d2a35f; --poeira: 236, 214, 178; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.6 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    header.pagina { max-width: 960px; margin: 0 auto; padding: 24px 16px 8px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    header.pagina h1 { margin: 0; font: 400 1.6rem/1.2 "Newsreader", Georgia, serif; }
+    header.pagina p { margin: 4px 0 0; color: var(--suave); font-size: 0.9rem; }
+    .trocar-tom { min-height: 44px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 999px; background: none; color: var(--texto); cursor: pointer; font: inherit; }
+    main { max-width: 960px; margin: 0 auto; padding: 8px 16px 64px; display: grid; gap: 16px; }
+    .proposta { border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; }
+    .palco-logo { position: relative; display: grid; place-items: center; min-height: 220px; padding: 32px 16px; background: radial-gradient(120% 120% at 20% 0%, #1d2024, var(--fundo)); }
+    .proposta footer { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; align-items: center; padding: 14px 16px 16px; border-top: 1px solid var(--linha); }
+    .proposta h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .proposta p { margin: 2px 0 0; color: var(--suave); font-size: 0.9rem; grid-column: 1; }
+    .tamanhos { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 14px; }
+    .topo-mini { display: flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 10px; background: var(--fundo); border: 1px solid var(--linha); }
+    .icone { width: 44px; height: 44px; border-radius: 10px; background: var(--superficie); display: grid; place-items: center; }
+    @media (max-width: 560px) {
+      .proposta footer { grid-template-columns: 1fr; }
+      .tamanhos { grid-row: auto; grid-column: 1; margin-top: 8px; }
+    }
+
+    /* letra base das escritas */
+    .escrita { font-family: "Newsreader", Georgia, serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1; color: var(--texto); }
+
+    /* 1 · Assinatura: os pontos sobem da letra t */
+    .assinatura { display: inline-flex; align-items: flex-start; }
+    .assinatura svg { fill: var(--detalhe); }
+
+    /* 3 · Raio: um raio de luz passa pelas letras e fica (uma vez, devagar) */
+    .raio {
+      background: linear-gradient(115deg, var(--suave) 0%, var(--suave) 35%, var(--texto) 47%, #fff8ec 50%, var(--texto) 53%, var(--suave) 65%, var(--suave) 100%);
+      background-size: 260% 100%;
+      background-position: 0% 0;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: passar-luz 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+    }
+    @keyframes passar-luz { from { background-position: 100% 0; } to { background-position: 38% 0; } }
+
+    /* 4 · Caixa alta espaçada, com poeira entre as letras */
+    .espacada { font-family: "Figtree", system-ui, sans-serif; font-weight: 500; letter-spacing: 0.34em; margin-right: -0.34em; line-height: 1; }
+
+    @media (prefers-reduced-motion: reduce) { .raio { animation: none; background-position: 38% 0; } }
+  </style>
+</head>
+<body>
+  <header class="pagina">
+    <div>
+      <h1>A escrita “Dust”</h1>
+      <p>4 propostas ligadas a poeira. Cada uma aparece grande, no topo do app e como ícone da aba.</p>
+    </div>
+    <button type="button" class="trocar-tom" id="trocar-tom">Ver no tom frio</button>
+  </header>
+
+  <main>
+    <!-- 1 -->
+    <section class="proposta" aria-labelledby="t1">
+      <div class="palco-logo">
+        <span class="assinatura escrita" style="font-size: clamp(4rem, 18vw, 7rem)">Dust<svg viewBox="0 0 16 16" style="width:.26em;height:.26em;margin-top:-.04em" aria-hidden="true"><circle cx="2.5" cy="12.5" r="1.6"/><circle cx="7" cy="9" r="1.15" opacity=".7"/><circle cx="10.5" cy="4.5" r=".85" opacity=".45"/><circle cx="14" cy="2" r=".6" opacity=".25"/></svg></span>
+      </div>
+      <footer>
+        <h2 id="t1">1 · Assinatura</h2>
+        <p>A de hoje, refinada. Quatro grãos de poeira sobem do t, cada um menor e mais apagado. Simples e funciona em qualquer tamanho.</p>
+        <div class="tamanhos">
+          <span class="topo-mini"><span class="assinatura escrita" style="font-size:1.35rem">Dust<svg viewBox="0 0 16 16" style="width:.3em;height:.3em" aria-hidden="true"><circle cx="2.5" cy="12.5" r="1.6"/><circle cx="7" cy="9" r="1.15" opacity=".7"/><circle cx="10.5" cy="4.5" r=".85" opacity=".45"/><circle cx="14" cy="2" r=".6" opacity=".25"/></svg></span></span>
+          <span class="icone"><span class="assinatura escrita" style="font-size:1.6rem">D<svg viewBox="0 0 16 16" style="width:.35em;height:.35em" aria-hidden="true"><circle cx="2.5" cy="12.5" r="2"/><circle cx="9" cy="7" r="1.4" opacity=".6"/><circle cx="14" cy="2" r=".9" opacity=".3"/></svg></span></span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 2 -->
+    <section class="proposta" aria-labelledby="t2">
+      <div class="palco-logo"><canvas class="desfazendo" data-texto="Dust" data-tamanho="112" aria-label="Dust"></canvas></div>
+      <footer>
+        <h2 id="t2">2 · Desfazendo</h2>
+        <p>O t esfarela e vira poeira que se solta para cima, como pó saindo da peça na usinagem. É a mais marcante. No topo do app, que é pequeno, a palavra aparece inteira.</p>
+        <div class="tamanhos">
+          <span class="topo-mini"><canvas class="desfazendo" data-texto="Dust" data-tamanho="22" aria-label="Dust"></canvas></span>
+          <span class="icone"><canvas class="desfazendo" data-texto="D" data-tamanho="26" data-inicio="0.45" aria-label="D"></canvas></span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 3 -->
+    <section class="proposta" aria-labelledby="t3">
+      <div class="palco-logo"><span class="raio escrita" style="font-size: clamp(4rem, 18vw, 7rem)">Dust</span></div>
+      <footer>
+        <h2 id="t3">3 · Raio</h2>
+        <p>Um raio de luz atravessa as letras uma vez, devagar, e fica parado na diagonal, igual ao raio da tela vazia. A letra é a mesma; a luz é a marca.</p>
+        <div class="tamanhos">
+          <span class="topo-mini"><span class="raio escrita" style="font-size:1.35rem">Dust</span></span>
+          <span class="icone"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><defs><linearGradient id="feixe" x1="0" y1="0" x2="1" y2="1.2"><stop offset=".25" style="stop-color: rgb(var(--poeira)); stop-opacity: 0"/><stop offset=".5" style="stop-color: rgb(var(--poeira)); stop-opacity: .35"/><stop offset=".75" style="stop-color: rgb(var(--poeira)); stop-opacity: 0"/></linearGradient></defs><rect width="44" height="44" rx="10" fill="url(#feixe)"/><g style="fill: rgb(var(--poeira))"><circle cx="17" cy="16" r="1.3"/><circle cx="24" cy="23" r="1"/><circle cx="20" cy="27" r=".8" opacity=".7"/><circle cx="28" cy="18" r=".7" opacity=".6"/><circle cx="26" cy="30" r="1.1" opacity=".85"/></g></svg></span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 4 -->
+    <section class="proposta" aria-labelledby="t4">
+      <div class="palco-logo"><canvas class="espacada-canvas" data-tamanho="64" aria-label="DUST"></canvas></div>
+      <footer>
+        <h2 id="t4">4 · Espaçada</h2>
+        <p>Caixa alta de largura normal, bem espaçada, com poeira fina flutuando entre as letras. Mais técnica e mais “marca de equipamento”.</p>
+        <div class="tamanhos">
+          <span class="topo-mini"><span class="espacada" style="font-size:0.95rem">DUST</span></span>
+          <span class="icone"><canvas class="espacada-canvas" data-tamanho="15" data-icone="1" aria-label="D"></canvas></span>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // Números "aleatórios" sempre iguais: o logo não muda a cada vez que a página abre
+    function sorteio(semente) {
+      return () => ((semente = (semente * 16807) % 2147483647) - 1) / 2147483646;
+    }
+    const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+
+    // 2 · Desfazendo: desenha a palavra, apaga o fim aos poucos e troca o que sumiu por grãos soltos
+    function desfazer(canvas) {
+      const texto = canvas.dataset.texto, tamanho = Number(canvas.dataset.tamanho);
+      const inicio = Number(canvas.dataset.inicio || 0.84);   // a partir de que fração da largura começa a soltar
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const ctx = canvas.getContext("2d");
+      const fonte = `500 ${tamanho}px Newsreader`;
+      ctx.font = fonte;
+      const larguraTexto = ctx.measureText(texto).width;
+      const folga = tamanho * 0.45;  // espaço para a poeira subir
+      const w = Math.ceil(larguraTexto + folga), h = Math.ceil(tamanho * 1.25 + folga * 0.6);
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      ctx.scale(dpr, dpr);
+      const base = folga * 0.6 + tamanho * 0.95;
+      // a palavra inteira num rascunho, para saber onde há tinta
+      const rascunho = document.createElement("canvas");
+      rascunho.width = w * dpr; rascunho.height = h * dpr;
+      const r = rascunho.getContext("2d");
+      r.scale(dpr, dpr); r.font = fonte; r.fillStyle = "#000"; r.fillText(texto, 0, base);
+      const tinta = r.getImageData(0, 0, rascunho.width, rascunho.height).data;
+      // palavra visível; o fim vai esfarelando: perde pedacinhos e cada um vira um grão solto
+      ctx.font = fonte; ctx.fillStyle = cor("--texto"); ctx.fillText(texto, 0, base);
+      const x0 = larguraTexto * inicio;
+      const aleatorio = sorteio(7 + tamanho);
+      const passo = Math.max(0.8, tamanho / 70);
+      // no topo do app a palavra fica inteira: esfarelada nesse tamanho, pareceria "Dus"
+      if (tamanho < 30 && texto.length > 1) return;
+      const pequeno = tamanho < 30;  // ícone: esfarela, mas sem grãos soltos (viraria borrão)
+      const graos = [];
+      ctx.globalCompositeOperation = "destination-out";
+      for (let y = 0; y < h; y += passo) {
+        for (let x = x0; x < w; x += passo) {
+          const i = (Math.round(y * dpr) * rascunho.width + Math.round(x * dpr)) * 4 + 3;
+          if (tinta[i] < 128) continue;
+          const t = Math.min(1, (x - x0) / (larguraTexto - x0));  // 0 no começo, 1 no fim da letra
+          if (aleatorio() > Math.pow(t, 1.8) * 0.9) continue;      // o t fica legível: só a ponta esfarela
+          ctx.beginPath(); ctx.arc(x, y, passo * 0.75, 0, Math.PI * 2); ctx.fill();
+          if (!pequeno && aleatorio() < 0.45) graos.push([x, y, t]);
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      const rgb = cor("--poeira");
+      for (const [x, y, t] of graos) {
+        const voo = t * t * (0.3 + aleatorio() * 0.7);
+        const gx = x + voo * folga * 0.9;
+        const gy = y - voo * folga * 1.2 - aleatorio() * 4 * t;
+        const raio = Math.max(0.4, (tamanho / 120) * (1.3 - voo * 0.8) * (0.5 + aleatorio()));
+        ctx.fillStyle = `rgba(${rgb}, ${(0.95 - voo * 0.55).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(gx, gy, raio, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 4 · Espaçada: a palavra em caixa alta e poeira fina entre as letras (no ícone, só o D)
+    function espacar(canvas) {
+      const tamanho = Number(canvas.dataset.tamanho), icone = canvas.dataset.icone;
+      const texto = icone ? "D" : "DUST";
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const ctx = canvas.getContext("2d");
+      const fonte = `500 ${tamanho}px Figtree`;
+      ctx.font = fonte;
+      const espaco = icone ? 0 : tamanho * 0.34;
+      const letras = [...texto].map((l) => ctx.measureText(l).width);
+      const largura = letras.reduce((a, b) => a + b, 0) + espaco * (letras.length - 1);
+      const w = Math.ceil(icone ? 40 : largura + 8), h = Math.ceil(icone ? 40 : tamanho * 1.6);
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      ctx.scale(dpr, dpr); ctx.font = fonte; ctx.fillStyle = cor("--texto"); ctx.textBaseline = "middle";
+      let x = icone ? (w - letras[0]) / 2 : 4;
+      letras.forEach((lw, n) => { ctx.fillText(texto[n], x, h / 2 + tamanho * 0.04); x += lw + espaco; });
+      const aleatorio = sorteio(31 + tamanho), rgb = cor("--poeira");
+      const quantos = icone ? 9 : 46;
+      for (let n = 0; n < quantos; n++) {
+        const gx = aleatorio() * w, gy = h / 2 + (aleatorio() - 0.5) * h * 0.9;
+        ctx.fillStyle = `rgba(${rgb}, ${(0.25 + aleatorio() * 0.6).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(gx, gy, (icone ? 0.5 : 0.6) + aleatorio() * aleatorio() * (icone ? 1 : 1.8), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function desenhar() {
+      document.querySelectorAll("canvas.desfazendo").forEach(desfazer);
+      document.querySelectorAll("canvas.espacada-canvas").forEach(espacar);
+    }
+    Promise.all([document.fonts.load('500 100px Newsreader'), document.fonts.load('500 60px Figtree')])
+      .then(desenhar, desenhar);
+
+    const botao = document.getElementById("trocar-tom");
+    botao.addEventListener("click", () => {
+      const raiz = document.documentElement;
+      const quente = raiz.dataset.tom === "quente";
+      if (quente) delete raiz.dataset.tom; else raiz.dataset.tom = "quente";
+      botao.textContent = quente ? "Ver no tom quente" : "Ver no tom frio";
+      desenhar();
+    });
+  </script>
+</body>
+</html>

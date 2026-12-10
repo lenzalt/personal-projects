@@ -1,0 +1,20 @@
+/*
+  I · Grão: sem movimento. Uma textura finíssima de grão no fundo, como uma superfície
+  com pó de usinagem, em todas as telas. Fundo um pouco mais azulado.
+*/
+:root {
+  --fundo: #171a1f;
+  --superficie: #20252c;
+  --letra: "Figtree", system-ui, sans-serif;
+  --letra-titulo: "Newsreader", Georgia, serif;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8  0 0 0 0 .85  0 0 0 0 .9  0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+#poeira { display: none; }

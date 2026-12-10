@@ -1,0 +1,154 @@
+/*
+  Tela Minha oficina: mesma identidade do chat ("Raio de luz", estilo.css), sem a poeira:
+  aqui é lugar de conferir número. Celular primeiro.
+*/
+
+:root {
+  --fundo: #17191c;
+  --superficie: #20242a;
+  --texto: #ede6db;
+  --texto-suave: #a29b91;
+  --borda: #2e343c;
+  --destaque: #ede6db;
+  --tom-claro: #d2a35f;     /* âmbar discreto dos detalhes */
+  --erro: #f0a3a3;
+  --ok: #a6d3b0;
+  --raio: 10px;
+}
+html { color-scheme: dark; }
+[data-tom="frio"] { --texto: #e8eaed; --texto-suave: #959ca6; --destaque: #e8eaed; --tom-claro: #a9c0d8; }
+input { caret-color: var(--tom-claro); }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.marca { display: flex; flex-direction: column; color: var(--texto); text-decoration: none; }
+.marca-nome canvas { display: block; }
+.marca-nome { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 1.35rem; line-height: 1.2; }
+.marca-sub { font-size: 0.8rem; color: var(--texto-suave); }
+
+main { max-width: 760px; margin: 0 auto; padding: 16px 16px 120px; }
+h1 { font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 2rem; line-height: 1.15; margin: 16px 0 6px; }
+.intro { margin: 0 0 16px; color: var(--texto-suave); }
+.aviso { color: var(--erro); }
+
+button, .botao-secundario, input { font: inherit; }
+.botao-secundario, .botao-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.botao-secundario { border: 1px solid #46505c; background: none; color: var(--texto); }
+.botao-secundario:hover { background: var(--superficie); }
+.botao-principal { border: none; background: var(--destaque); color: var(--fundo); font-weight: 600; padding: 0 28px; }
+:focus-visible { outline: 2px solid var(--tom-claro); outline-offset: 3px; }
+
+.exemplo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #4a4636;
+  border-radius: var(--raio);
+  background: #24231d;
+  cursor: pointer;
+}
+.exemplo[hidden] { display: none; }
+.exemplo input { width: 22px; height: 22px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--tom-claro); }
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+legend { font-weight: 700; padding: 0 4px; }
+.nota { margin: 4px 0 12px; font-size: 0.875rem; color: var(--texto-suave); }
+
+input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo);
+  color: var(--texto);
+}
+input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+input:user-invalid { border: 2px solid var(--erro); }
+
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.campos label { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; color: var(--texto-suave); }
+.campos .largo { grid-column: 1 / -1; }
+
+.lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista li { display: flex; gap: 8px; align-items: center; }
+.lista li > input { flex: 1; min-width: 0; }
+.lista .valor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 132px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+.botao-tirar {
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+/* o Salvar fica sempre à mão, mesmo no fim de uma lista comprida */
+.barra-salvar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+}
+#situacao { margin: 0; flex: 1; font-size: 0.875rem; color: var(--texto-suave); max-width: 560px; }
+#situacao.erro { color: var(--erro); }
+#situacao.ok { color: var(--ok); }
+
+/* celular: o nome inteiro numa linha, o valor e o botão de tirar embaixo */
+@media (max-width: 519px) {
+  .lista { gap: 12px; }
+  .lista li { flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--borda); }
+  .lista li:last-child { border-bottom: none; padding-bottom: 0; }
+  .lista li > input { flex-basis: 100%; }
+  .lista .valor { flex: 1; }
+}

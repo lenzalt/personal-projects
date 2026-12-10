@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 import propostas
-from calculos.cadastro import carregar_oficina
+from calculos.cadastro import Oficina, carregar_oficina, nome_oficina_ativa, salvar_oficina
 from motor_ia import Mensagem, RespostaMotor, Tela, escolher_motor
 from motor_ia.base import MAXIMO_ANEXOS_POR_CONVERSA
 
@@ -45,7 +45,7 @@ async def sem_copia_velha_da_tela(request, call_next):
     """Faz o navegador sempre conferir se a tela (HTML, CSS, JS) mudou, em vez de usar
     uma cópia antiga guardada. Se não mudou, ele recebe um "304" rápido e usa a cópia."""
     resposta = await call_next(request)
-    if request.url.path in ("/", "/equipe") or request.url.path.startswith("/static/"):
+    if request.url.path in ("/", "/equipe", "/empresa", "/oficina") or request.url.path.startswith("/static/"):
         resposta.headers["Cache-Control"] = "no-cache"
     return resposta
 
@@ -120,7 +120,7 @@ def conversar(pedido: PedidoChat) -> RespostaChat:
 # aprovar propostas e o preço vem do navegador; com login, aprovar pelo número da conta guardada.
 @app.post("/api/propostas")
 def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
-    oficina = carregar_oficina(os.getenv("OFICINA", "exemplo").strip())
+    oficina = carregar_oficina(nome_oficina_ativa())
     proposta = propostas.salvar(pedido, oficina)
     return {"numero": proposta.numero, "endereco": f"/proposta/{proposta.numero}"}
 
@@ -131,6 +131,19 @@ def ver_proposta(numero: int) -> str:
     if proposta is None:
         raise HTTPException(status_code=404, detail="Proposta não encontrada.")
     return propostas.pagina(proposta)
+
+
+# shortcut: sem senha, qualquer um que abrir /empresa muda os preços; com login, só o dono.
+@app.get("/api/oficina")
+def ver_oficina() -> dict:
+    """O cadastro que está valendo, para a tela Minha empresa."""
+    return {"oficina": carregar_oficina(nome_oficina_ativa()).model_dump(), "arquivo": nome_oficina_ativa()}
+
+
+@app.put("/api/oficina")
+def salvar_cadastro(oficina: Oficina) -> dict:
+    """Grava o cadastro editado na tela (o Pydantic já conferiu os números)."""
+    return {"arquivo": salvar_oficina(oficina)}
 
 
 @app.get("/api/status")
@@ -147,6 +160,12 @@ app.mount("/static", StaticFiles(directory=PASTA_TELA), name="static")
 @app.get("/equipe")  # mesma página; o chat.js vê o endereço e avisa o servidor qual é a tela
 def pagina_inicial() -> FileResponse:
     return FileResponse(PASTA_TELA / "index.html")
+
+
+@app.get("/empresa")
+@app.get("/oficina")  # endereço antigo, para links já salvos
+def pagina_oficina() -> FileResponse:
+    return FileResponse(PASTA_TELA / "oficina.html")
 
 
 if __name__ == "__main__":

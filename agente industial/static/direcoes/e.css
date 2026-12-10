@@ -1,0 +1,19 @@
+/*
+  E · Verde de máquina: o verde fechado da pintura dos tornos e fresadoras antigos.
+  Grafite com um fundo levemente esverdeado e o verde-máquina nas superfícies da marca.
+  Schibsted Grotesk: firme e um pouco mais estreita, lê bem número.
+*/
+:root {
+  --fundo: #161816;
+  --superficie: #1f221f;
+  --linha: #2d322d;
+  --texto: #e8ebe6;
+  --suave: #969d94;
+  --tom: #25362a;
+  --tom-claro: #a6c4ab;
+  --acao: #31503a;
+  --sobre-acao: #eef5ef;
+  --letra: "Schibsted Grotesk", system-ui, sans-serif;
+}
+/* nessa letra os números "tabulares" espaçam demais a vírgula e o ponto: alinha pela direita, sem eles */
+.partes dd, .preco-unitario { font-variant-numeric: lining-nums; }

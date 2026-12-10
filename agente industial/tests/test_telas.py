@@ -195,3 +195,24 @@ def test_cliente_que_pergunta_da_barra_sem_ferramenta_recebe_aviso():
     resposta = motor.responder([Mensagem(papel="usuario", texto="De que barra sai um pino Ø30?")], "cliente")
     assert resposta.texto == "Qual é o material?"
     assert "sugerir_barra" in pedidos[1][-1].parts[0].text
+
+
+def test_duvida_e_cumprimento_nao_sao_pedido_de_orcamento():
+    from motor_ia.gemini import _so_duvida
+
+    assert _so_duvida("Que barra de aço SAE 1045 eu compro para um eixo Ø48 x 200 mm?")
+    assert _so_duvida("oi")
+    assert _so_duvida("Por que o inox demora mais para usinar?")
+    assert not _so_duvida("5 pinos 1020")
+    assert not _so_duvida("Quanto fica 20 eixos 1045 Ø50 x 300?")
+    assert not _so_duvida("Orça essa peça para mim")
+
+
+def test_equipe_com_duvida_responde_numa_ida_so():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Olá! Oriento orçamentos, peso e barra. Como posso ajudar?"])
+    motor.responder([Mensagem(papel="usuario", texto="oi")], "equipe")
+    motor2, pedidos2 = _motor_com_respostas(["O inox encrua e pede corte mais lento."])
+    motor2.responder([Mensagem(papel="usuario", texto="Por que o inox demora mais para usinar?")], "equipe")
+    assert len(pedidos) == 1 and len(pedidos2) == 1  # sem aviso de orçamento

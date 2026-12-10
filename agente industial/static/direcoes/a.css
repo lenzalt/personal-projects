@@ -1,0 +1,34 @@
+/*
+  A · Instrumento: a Dust como um aparelho de medição.
+  Grafite quase preto, um único âmbar de mostrador (só onde há número que importa),
+  IBM Plex (família feita para engenharia) com a versão mono nos números.
+*/
+:root {
+  --fundo: #0e1012;
+  --superficie: #171a1d;
+  --linha: #262a2f;
+  --texto: #e6e8ea;
+  --suave: #8a9199;
+  --destaque: #ffb020;
+  --sobre-destaque: #1a1300;
+  --raio: 6px;
+  --letra: "IBM Plex Sans", system-ui, sans-serif;
+  --letra-numero: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.marca-simbolo { width: 10px; height: 18px; background: var(--destaque); border-radius: 1px; }
+.marca-nome { font-family: var(--letra-numero); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.02em; }
+
+.inicio h1 { font-size: 2rem; font-weight: 500; letter-spacing: -0.02em; }
+
+/* o resultado é um mostrador: moldura fina, número grande em âmbar */
+.resultado {
+  padding: 20px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: linear-gradient(180deg, #15181b, #111316);
+}
+.preco-valor { font-size: clamp(2.4rem, 10vw, 3.4rem); font-weight: 500; color: var(--destaque); letter-spacing: -0.03em; }
+.preco-rotulo, .partes dt { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; }
+.barra-partes span:first-child, .barra-partes span:nth-child(2) { background: var(--destaque); }
+.etapas li::before { content: "■"; font-size: 0.55rem; transform: translateY(-2px); }

@@ -1,108 +1,220 @@
 /*
-  Dust AI: estilo PROVISÓRIO (etapa 1).
-  Neutro de propósito: a identidade visual será escolhida na etapa 2.
-  Pensado primeiro para o celular (390 px) e depois para telas maiores.
+  Dust AI: identidade "Raio de luz" (escolhida em 09/12/2026, direção G).
+  Escuro e seco, grafite com azul-poeira. Newsreader (com serifa) no nome, no título e no preço;
+  Figtree no resto. A poeira da tela vazia é desenhada por poeira.js.
+  Celular primeiro (390 px). Protótipos e direções recusadas: static/direcoes/.
 */
 
 :root {
-  --fundo: #f6f6f4;
-  --superficie: #ffffff;
-  --texto: #1d1d1b;
-  --texto-suave: #5f5f5a;
-  --borda: #d9d9d4;
-  --destaque: #2f4858;         /* cor provisória dos botões */
-  --destaque-texto: #ffffff;
-  --erro: #9b2c2c;
-  --raio: 8px;
+  --fundo: #17191c;
+  --superficie: #20242a;
+  --linha: #2e343c;
+  --linha-forte: #46505c;
+  --texto: #ede6db;         /* branco levemente quente */
+  --suave: #a29b91;
+  --tom: #243344;          /* azul-poeira escuro: balão da pessoa */
+  --tom-claro: #a9c0d8;    /* azul-poeira claro: detalhes e links */
+  --detalhe: #d2a35f;      /* âmbar discreto, só nos detalhes: cursor, foco, seleção, memória */
+  --poeira: 236, 214, 178;  /* cor de raio de sol: partículas, raio e poeira do logo (r, g, b) */
+  --erro: #f0a3a3;
+  --erro-fundo: #3a2326;
+  --letra: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --letra-titulo: "Newsreader", Georgia, serif;
+  --entrada: cubic-bezier(0.16, 1, 0.3, 1); /* expo: começa rápido e assenta devagar */
+  --raio: 12px;
 }
 
 * { box-sizing: border-box; }
+html { color-scheme: dark; height: 100%; }
 
-html, body { height: 100%; }
+/* Tom frio (o anterior), guardado para comparar: ?tom=frio */
+[data-tom="frio"] {
+  --texto: #e8eaed;
+  --suave: #959ca6;
+  --detalhe: var(--tom-claro);
+  --poeira: 200, 214, 230;
+}
+::selection { background: color-mix(in srgb, var(--detalhe) 35%, transparent); }
 
 body {
   margin: 0;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
   background: var(--fundo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--letra);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
+a { color: var(--tom-claro); }
+button, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--detalhe); outline-offset: 3px; }
+
+/* ---- Poeira (só na tela vazia) ---- */
+#poeira { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+[data-estado="conversa"] #poeira { display: none; }
+.topo, .palco { position: relative; z-index: 1; }
 
 /* ---- Topo ---- */
 .topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borda);
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
 }
-.marca { display: flex; flex-direction: column; min-width: 0; }
-.marca-nome { font-weight: 700; font-size: 1.1rem; }
+.marca { display: flex; align-items: flex-start; gap: 1px; min-width: 0; color: var(--texto); text-decoration: none; }
+.marca-nome canvas { display: block; }
+.marca-nome { font-family: var(--letra-titulo); font-weight: 500; font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.01em; }
+/* Logo do topo: a palavra limpa (escolhida em 09/12/2026). Propostas não escolhidas, guardadas:
+   ?logo=graos (três grãos âmbar saindo do t) e ?logo=simbolo (bloco de pontos virando pó). */
+[data-logo="graos"] .marca-nome { position: relative; padding-right: 0.5em; }
+[data-logo="graos"] .marca-nome::after {
+  content: "";
+  position: absolute;
+  right: -0.04em;
+  top: -0.34em;
+  width: 0.5em;
+  height: 0.6em;
+  background: var(--detalhe);
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'><circle cx='1.9' cy='10.1' r='1.9'/><circle cx='5.6' cy='6' r='1.4'/><circle cx='8.9' cy='2.2' r='1.05'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'><circle cx='1.9' cy='10.1' r='1.9'/><circle cx='5.6' cy='6' r='1.4'/><circle cx='8.9' cy='2.2' r='1.05'/></svg>") center / contain no-repeat;
+}
+[data-logo="simbolo"] .marca-nome { display: inline-flex; align-items: center; gap: 0.38em; }
+[data-logo="simbolo"] .marca-nome::before {
+  content: "";
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--detalhe);
+  /* um bloco de material que vira pó: pontos cheios embaixo à esquerda, cada vez menores até o canto de cima */
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='2.5' cy='17.5' r='2.5'/><circle cx='7.5' cy='17.5' r='2.2'/><circle cx='12.5' cy='17.5' r='1.85'/><circle cx='17.5' cy='17.5' r='1.5'/><circle cx='2.5' cy='12.5' r='2.2'/><circle cx='7.5' cy='12.5' r='1.85'/><circle cx='12.5' cy='12.5' r='1.5'/><circle cx='17.5' cy='12.5' r='1.15'/><circle cx='2.5' cy='7.5' r='1.85'/><circle cx='7.5' cy='7.5' r='1.5'/><circle cx='12.5' cy='7.5' r='1.15'/><circle cx='17.5' cy='7.5' r='0.8'/><circle cx='2.5' cy='2.5' r='1.5'/><circle cx='7.5' cy='2.5' r='1.15'/><circle cx='12.5' cy='2.5' r='0.8'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='2.5' cy='17.5' r='2.5'/><circle cx='7.5' cy='17.5' r='2.2'/><circle cx='12.5' cy='17.5' r='1.85'/><circle cx='17.5' cy='17.5' r='1.5'/><circle cx='2.5' cy='12.5' r='2.2'/><circle cx='7.5' cy='12.5' r='1.85'/><circle cx='12.5' cy='12.5' r='1.5'/><circle cx='17.5' cy='12.5' r='1.15'/><circle cx='2.5' cy='7.5' r='1.85'/><circle cx='7.5' cy='7.5' r='1.5'/><circle cx='12.5' cy='7.5' r='1.15'/><circle cx='17.5' cy='7.5' r='0.8'/><circle cx='2.5' cy='2.5' r='1.5'/><circle cx='7.5' cy='2.5' r='1.15'/><circle cx='12.5' cy='2.5' r='0.8'/></svg>") center / contain no-repeat;
+}
 .marca-sub {
+  align-self: center;
+  margin-left: 10px;
   font-size: 0.8rem;
-  color: var(--texto-suave);
+  color: var(--suave);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.topo-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
+.topo-acoes { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .selo-motor {
-  font-size: 0.75rem;
+  margin-right: 4px;
   padding: 2px 8px;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--linha);
   border-radius: 999px;
-  color: var(--texto-suave);
+  font-size: 0.75rem;
+  color: var(--suave);
+  white-space: nowrap;
 }
+.botao-fantasma, .botao-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--suave);
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.botao-fantasma:hover, .botao-link:hover { color: var(--texto); background: var(--superficie); }
 
-/* ---- Área da conversa ---- */
-.conversa {
+/* ---- Palco: na tela vazia tudo fica no meio; com a conversa a caixa desce ---- */
+.palco {
   flex: 1;
-  overflow-y: auto;
-  padding: 16px;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
-.conversa > * { width: 100%; max-width: 760px; margin-inline: auto; }
+[data-estado="inicio"] .palco { justify-content: center; padding-bottom: 10vh; }
+[data-estado="inicio"] .conversa { display: none; }
+[data-estado="conversa"] .inicio,
+[data-estado="conversa"] .sugestoes { display: none; }
 
-.boas-vindas { margin-top: auto; margin-bottom: auto; text-align: center; color: var(--texto-suave); }
-.boas-vindas h1 { color: var(--texto); font-size: 1.5rem; margin: 0 0 8px; }
-.boas-vindas p { margin: 4px 0; }
-.boas-vindas .exemplo { font-size: 0.9rem; }
+/* a poeira sobe para a direita: desloca meio espaço dela para a palavra ficar no centro */
+.inicio .marca-dust { display: none; }  /* tirado em 09/12/2026: outras IAs não têm logo na tela vazia */
+[data-logo="grande"] .inicio .marca-dust { display: block; margin: 0 auto 8px; max-width: 100%; transform: translateX(calc(var(--folga, 0px) / 2)); }
+.inicio h1 {
+  margin: 0 0 24px;
+  text-align: center;
+  font-family: var(--letra-titulo);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 7vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.aviso { text-align: center; color: var(--erro); }
+/* equipe com cadastro de exemplo: lembra de cadastrar antes de orçar */
+.aviso-cadastro {
+  max-width: 34rem;
+  margin: -8px auto 20px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--detalhe) 40%, var(--linha));
+  border-radius: var(--raio);
+  color: var(--suave);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.aviso-cadastro a { display: inline-block; padding: 4px 0; color: var(--detalhe); font-weight: 500; }
+
+.sugestoes { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sugestoes button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: rgb(23 25 28 / 0.6);
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+.sugestoes button:hover { color: var(--texto); border-color: color-mix(in srgb, var(--detalhe) 45%, var(--linha)); }
+
+/* ---- Conversa ---- */
+.conversa {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -16px;      /* a barra de rolagem fica na borda, o texto na coluna */
+  padding: 16px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
 
 .mensagem {
-  padding: 10px 14px;
-  border-radius: var(--raio);
   white-space: pre-wrap;          /* respeita as quebras de linha das respostas */
   overflow-wrap: anywhere;        /* palavras longas não estouram a largura */
 }
 .mensagem-usuario {
   align-self: flex-end;
-  width: auto;
-  max-width: min(85%, 640px);
-  margin-left: auto;
-  /* alinha à direita da MESMA coluna central de 760 px das respostas */
-  margin-right: max(0px, calc((100% - 760px) / 2));
-  background: var(--destaque);
-  color: var(--destaque-texto);
+  max-width: 85%;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--tom);
 }
-.mensagem-assistente {
-  background: var(--superficie);
-  border: 1px solid var(--borda);
-}
+.mensagem-assistente { animation: surgir 0.6s var(--entrada) both; }
+.mensagem-usuario { animation: surgir 0.6s var(--entrada) both; }
 .mensagem-erro {
-  background: #fbeaea;
-  border: 1px solid #e3b5b5;
+  padding: 12px 16px;
+  border-radius: var(--raio);
+  background: var(--erro-fundo);
   color: var(--erro);
 }
-.digitando { color: var(--texto-suave); font-style: italic; }
+.digitando { color: var(--suave); animation: respirar 1.8s ease-in-out infinite; }
 
 /* Formatação das respostas da IA (ver formatarResposta em chat.js) */
 .mensagem strong.titulo { display: inline-block; font-size: 1.05rem; margin-top: 4px; }
@@ -111,27 +223,39 @@ body {
   font-size: 0.9em;
   padding: 0 4px;
   border-radius: 4px;
-  background: var(--fundo);
+  background: var(--superficie);
 }
+
+/* Preço do orçamento: o maior número da tela (é o momento mais importante da conversa) */
+.preco-orcamento { margin: 16px 0 0; white-space: normal; }
+.preco-orcamento .preco-peca { display: block; font-size: 0.9rem; color: var(--suave); }
+.preco-orcamento .preco-valor {
+  display: block;
+  font-family: var(--letra-titulo);
+  font-size: clamp(2.4rem, 10vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+}
+.preco-orcamento .preco-unitario { display: block; color: var(--suave); }
 
 /* Memória de cálculo: escrita pela calculadora, não pela IA.
    Fica separada do texto da IA para a pessoa saber de onde vêm os números. */
 .memoria-calculo {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borda);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+  white-space: normal;
 }
-.memoria-titulo {
-  margin: 0 0 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--texto-suave);
-}
+.memoria-titulo { margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--detalhe); }
 .memoria-calculo pre {
   margin: 0;
   font: inherit;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;   /* algarismos alinhados */
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums lining-nums;   /* algarismos alinhados */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -140,62 +264,67 @@ body {
 .conferencia ul { margin: 0; padding: 0; list-style: none; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .conferencia li { position: relative; padding-left: 1.4em; overflow-wrap: anywhere; }
 .conferencia li::before { position: absolute; left: 0; content: "○" / ""; color: var(--erro); }
-.conferencia ul.tenho li { color: var(--texto-suave); }
-.conferencia ul.tenho li::before { content: "✓" / ""; color: var(--texto-suave); }
+.conferencia ul.tenho li { color: var(--suave); }
+.conferencia ul.tenho li::before { content: "✓" / ""; color: var(--tom-claro); }
 
-/* ---- Caixa de escrever ---- */
+/* ---- Caixa de escrever: uma peça só, com o clipe e o enviar dentro ---- */
 .composicao {
   display: flex;
-  flex-wrap: wrap;      /* os arquivos escolhidos ficam numa linha própria, acima do campo */
-  gap: 8px;
-  align-items: flex-end;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 8px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 26px;
   background: var(--superficie);
-  border-top: 1px solid var(--borda);
+  box-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6); /* descola a caixa do fundo com poeira */
 }
+.composicao:focus-within { border-color: var(--linha-forte); }
+[data-estado="conversa"] .composicao { margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .composicao textarea {
-  flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: 52px;
   max-height: 40vh;
-  padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  font: inherit;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  outline: none;
+  line-height: 1.5;
   resize: none;
   overflow-y: hidden;   /* a barra de rolagem só aparece quando o texto é grande (ver chat.js) */
+  caret-color: var(--detalhe);
 }
-
-/* Botões: 44 px de altura mínima para o dedo acertar no celular */
-button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--raio);
-  font: inherit;
-  cursor: pointer;
-}
-.botao-enviar {
-  border: none;
-  background: var(--destaque);
-  color: var(--destaque-texto);
-  font-weight: 600;
-}
-.botao-enviar:disabled { opacity: 0.5; cursor: not-allowed; }
-.botao-secundario {
-  border: 1px solid var(--borda);
-  background: var(--superficie);
-  color: var(--texto);
-}
-
-/* Anexos: botão do clipe, arquivos escolhidos (antes de enviar) e arquivos dentro do balão */
-.botao-anexar {
+[data-estado="conversa"] .composicao textarea { min-height: 32px; }
+.composicao textarea::placeholder { color: var(--suave); }
+.composicao-botoes { display: flex; justify-content: space-between; }
+.botao-anexar, .botao-mandar {
   width: 44px;
+  height: 44px;
   padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
 }
-.anexos-pendentes { flex-basis: 100%; }
+.botao-anexar { background: none; color: var(--suave); }
+.botao-anexar:hover { background: rgb(255 255 255 / 0.05); color: var(--texto); }
+.botao-anexar:disabled { opacity: 0.4; cursor: not-allowed; }
+.botao-mandar { background: var(--texto); color: var(--fundo); }
+.botao-mandar:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Botões de texto (proposta): 44 px de altura mínima para o dedo acertar no celular */
+.botao-enviar, .botao-secundario {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.botao-enviar { border: none; background: var(--texto); color: var(--fundo); }
+.botao-enviar:disabled { opacity: 0.5; cursor: not-allowed; }
+.botao-secundario { border: 1px solid var(--linha-forte); background: none; color: var(--texto); }
+.botao-secundario:hover { background: var(--superficie); }
+
+/* Anexos: arquivos escolhidos (antes de enviar) e arquivos dentro do balão */
+.anexos-pendentes { padding-bottom: 6px; }
 .anexos-lista { display: flex; flex-wrap: wrap; gap: 8px; }
 .anexo-pendente {
   display: flex;
@@ -203,26 +332,24 @@ button {
   gap: 6px;
   max-width: 100%;
   padding: 2px 2px 2px 6px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
   font-size: 0.85rem;
 }
-.anexo-pendente img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; }
+.anexo-pendente img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
 .anexo-pendente span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
-.anexo-pendente button { min-width: 44px; padding: 0; border: none; background: none; font-size: 1.2rem; }
-.anexos-aviso { margin: 6px 0 0; font-size: 0.8rem; color: var(--texto-suave); }
-.anexos-balao { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.anexo-pendente button { min-width: 44px; min-height: 44px; padding: 0; border: none; background: none; font-size: 1.2rem; color: var(--suave); }
+.anexos-aviso { margin: 6px 0 0; font-size: 0.8rem; color: var(--suave); }
+.anexos-balao { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .anexos-balao:first-child { margin-top: 0; }
-.anexos-balao img { max-width: 100%; max-height: 240px; border-radius: 6px; display: block; }
+.anexos-balao img { max-width: 100%; max-height: 240px; border-radius: 10px; display: block; }
 .anexo-pdf {
   padding: 6px 10px;
-  border: 1px solid rgb(255 255 255 / 0.5);
-  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 8px;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
-
-:focus-visible { outline: 3px solid #4a90c2; outline-offset: 2px; }
 
 /* Texto só para leitores de tela (acessibilidade) */
 .so-leitor {
@@ -233,29 +360,42 @@ button {
   white-space: nowrap;
 }
 
-.aviso { text-align: center; color: var(--erro); }
-
-/* No celular estreito, esconde a frase do topo para caber o botão */
-@media (max-width: 420px) {
-  .marca-sub { display: none; }
-  .tela-equipe .marca-sub { display: block; } /* na equipe, o aviso de qual tela é fica sempre */
-}
-
 /* Aprovar orçamento e gerar proposta (só na tela da equipe) */
-.aprovar { margin-top: 12px; white-space: normal; }
-.form-proposta { display: grid; gap: 10px; }
-.dica-proposta { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.aprovar { margin-top: 16px; white-space: normal; }
+.form-proposta { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linha); border-radius: var(--raio); }
+.dica-proposta { margin: 0; font-size: 0.85rem; color: var(--suave); }
 .erro-proposta { color: var(--erro); }
-.campo-proposta [aria-invalid="true"] { border: 2px solid var(--erro); }
-.campo-proposta { display: grid; gap: 4px; font-size: 0.9rem; }
+.campo-proposta { display: grid; gap: 4px; font-size: 0.9rem; color: var(--suave); }
 .campo-proposta input,
 .campo-proposta textarea {
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  font: inherit;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
 }
+.campo-proposta input::placeholder, .campo-proposta textarea::placeholder { color: #6b727c; }
+.campo-proposta [aria-invalid="true"] { border: 2px solid var(--erro); }
 .botoes-proposta { display: flex; gap: 8px; flex-wrap: wrap; }
 .proposta-pronta { margin: 0; }
-.proposta-pronta a { color: var(--destaque); font-weight: 600; }
+.proposta-pronta a { font-weight: 600; }
+
+/* No celular estreito: o texto do lado do nome sai (na equipe fica, para saber qual tela é) */
+@media (max-width: 520px) {
+  .marca-sub { display: none; }
+  .tela-equipe .marca-sub { display: block; }
+}
+@media (max-width: 400px) {
+  .tela-equipe .selo-motor { display: none; } /* o aviso do Gemini continua na caixa de anexos */
+}
+
+/* ---- Movimento: entra com calma, 0,6 s ou mais ---- */
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } }
+@keyframes respirar { 50% { opacity: 0.45; } }
+.inicio, .composicao, .sugestoes { animation: surgir 0.9s var(--entrada) both; }
+.composicao { animation-delay: 0.1s; }
+.sugestoes { animation-delay: 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}

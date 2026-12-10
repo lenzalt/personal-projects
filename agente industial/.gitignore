@@ -12,3 +12,8 @@ __pycache__/
 
 # Conversas de teste gravadas pelo servidor (REGISTRAR_CONVERSAS=sim)
 registros/
+
+# Cadastro salvo pela tela Minha oficina: preços reais de uma oficina. Só o exemplo vai para o GitHub.
+oficinas/*.toml
+!oficinas/exemplo.toml
+oficinas/*.tmp

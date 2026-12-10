@@ -43,6 +43,8 @@ With `REGISTRAR_CONVERSAS=sim` in `.env`, every question and answer is saved in 
 
 Each shop's values (hourly rate of each machine, price per kg of each material, taxes, margin and material loss) are in `oficinas/<name>.toml`. The `.env` file chooses which one to use (`OFICINA=exemplo`). The file `oficinas/exemplo.toml` has **fictitious values**, only for testing and demos, and every calculation made with it says so.
 
+**"Empresa" screen** (http://127.0.0.1:8000/empresa, button "Empresa" on the team screen; the old /oficina address still works): the shop owner changes the hourly rates, prices per kg, taxes, margin, loss and proposal validity, adds or removes machines, and clicks "Salvar". The next quote already uses the new values. It saves to `oficinas/minha_oficina.toml`, which doesn't go to GitHub (real prices), and the example file stays the same. Without `OFICINA` in `.env`, Dust AI uses `minha_oficina` if it exists, otherwise the example. Delete `minha_oficina.toml` to go back to the example. No password yet, same as the team screen.
+
 The AI never sees the prices: it chooses the machine and the material by name (e.g. `torno_cnc`, `aco_1045`) and fills in dimensions, quantity and times. The code looks up the values and does the math. The calculation (and the weight) appears in a separate block on the screen, written by the calculator, without the AI retyping any number.
 
 **Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. In the same way, every price in an answer has to come from the calculator or from the person. If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again.
@@ -99,9 +101,9 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 | `motor_ia/__init__.py` | Chooses the engine from the `MOTOR_IA` value in `.env`. |
 | `calculos/` | Calculator: material weight (`peso.py`, `materiais.py`), quote with step-by-step calculation (`orcamento.py`) and reading the shop settings (`cadastro.py`). |
 | `propostas.py` | Approved proposals: saves them with a number and builds the proposal page (`static/proposta.css`). |
-| `oficinas/` | Settings for each shop (`exemplo.toml`: fictitious values). |
+| `oficinas/` | Settings for each shop (`exemplo.toml`: fictitious values; `minha_oficina.toml`: saved by the Empresa screen, not on GitHub). |
 | `tests/` | Automated tests (calculator, tools, instructions and screens): `.venv\Scripts\python -m pytest` |
-| `static/` | The screen: `index.html`, `estilo.css`, `chat.js`. |
+| `static/` | The screens: chat (`index.html`, `estilo.css`, `chat.js`) and shop settings (`oficina.html`, `oficina.css`, `oficina.js`). Visual identity: `poeira.js` (dust in a light beam on the empty screen) and `marca.js` (the tab icon; the logo itself is plain text, and the old logo ideas are kept behind `?logo=desfazendo`, `graos`, `simbolo` and `grande`). Design explorations and rejected directions are kept in `static/direcoes/`. |
 | `instrucoes_sistema.md` | Rules for both screens: what never to invent, how to talk, size and format of the answers. |
 | `instrucoes_cliente.md` / `instrucoes_equipe.md` | Rules only for the customer screen / only for the shop team screen. |
 | `conhecimento/glossario.md` | Machining and metal fabrication terms, shop-floor slang and what each one changes in a quote. Every `.md` in this folder goes to the AI. Changes apply on the next message. |
@@ -115,10 +117,11 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 4. ~~Shop glossary + separate service for customers and the shop team~~ (draft: to be reviewed with someone from the field)
 5. ~~Connect the calculator to the chat (the AI fills in, the code calculates)~~ with the example shop (fictitious values)
 6. ~~Read photos and drawings (images and PDF)~~
-7. Technical advisor for customers + ideas to make a part cheaper
-8. Dust AI visual identity
+7. ~~Technical advisor for customers + ideas to make a part cheaper~~ (bar suggestion + cost tips)
+8. ~~Dust AI visual identity~~ (dark, warm white and a discreet amber; dust in a light beam; logo with the t crumbling into dust)
 9. ~~Quote as a PDF, ready to send~~ (approve + proposal page)
 10. Saved conversation history
 11. Bigger knowledge base / RAG (old quotes, similar jobs)
 12. WhatsApp
 13. Paid AI for use with real data (`MOTOR_IA=claude`)
+14. ~~Shop settings screen~~ (no login yet)

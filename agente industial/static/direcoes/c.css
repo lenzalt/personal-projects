@@ -1,0 +1,41 @@
+/*
+  C · Aço: a Dust como a oficina.
+  Preto quente de aço, laranja de segurança (a cor das máquinas e das faixas de chão),
+  Hanken Grotesk bem pesada nos títulos e no preço, Spline Sans Mono nas contas.
+  O preço ganha um bloco inteiro na cor da marca: é o momento mais importante da conversa.
+*/
+:root {
+  --fundo: #131210;
+  --superficie: #1d1b18;
+  --linha: #2e2b27;
+  --texto: #efe9e1;
+  --suave: #9d958a;
+  --destaque: #ff6b2c;
+  --sobre-destaque: #140800;
+  --raio: 10px;
+  --letra: "Hanken Grotesk", system-ui, sans-serif;
+  --letra-numero: "Spline Sans Mono", ui-monospace, monospace;
+}
+
+.marca-simbolo { display: none; }
+.marca-nome { font-weight: 900; font-size: 1.35rem; letter-spacing: -0.04em; }
+.marca-nome::after { content: "."; color: var(--destaque); }
+
+.inicio h1 { font-size: clamp(2.6rem, 11vw, 3.6rem); font-weight: 900; letter-spacing: -0.045em; }
+
+.resultado { gap: 0; }
+.resultado-peca { margin-bottom: 10px !important; }
+.preco, .preco-unitario {
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  padding-inline: 20px;
+}
+.preco { margin-top: 0 !important; padding-top: 18px; border-radius: var(--raio) var(--raio) 0 0; }
+.preco-rotulo { color: inherit; opacity: 0.75; font-weight: 600; }
+.preco-valor { font-family: var(--letra); font-weight: 900; font-size: clamp(2.8rem, 13vw, 4.2rem); letter-spacing: -0.05em; }
+.preco-unitario { padding-bottom: 18px; border-radius: 0 0 var(--raio) var(--raio); font-weight: 500; }
+.partes dd { font-weight: 500; }
+.barra-partes span:first-child, .barra-partes span:nth-child(2) { background: var(--destaque); }
+.etapas li::before { color: var(--destaque); }
+.botao-principal { border-radius: 999px; padding: 0 24px; }
+.botao-enviar { border-radius: 999px; }

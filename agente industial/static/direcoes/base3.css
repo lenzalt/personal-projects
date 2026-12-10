@@ -1,0 +1,151 @@
+/*
+  Rodada 3 (poeira): base seca, cinza e azul. Abre na tela vazia, com a caixa de escrever no meio
+  (como o ChatGPT); com a conversa, a caixa desce para baixo.
+  g.css, h.css e i.css mudam a letra e o jeito de mostrar a poeira.
+*/
+
+:root {
+  --fundo: #17191c;
+  --superficie: #20242a;
+  --linha: #2e343c;
+  --texto: #e8eaed;
+  --suave: #959ca6;
+  --tom: #243344;          /* azul-poeira escuro: balão da pessoa */
+  --tom-claro: #a9c0d8;    /* azul-poeira claro: detalhes */
+  --poeira: 200, 214, 230; /* cor das partículas (r, g, b) */
+  --letra: "Figtree", system-ui, sans-serif;
+  --letra-titulo: var(--letra);
+  --entrada: cubic-bezier(0.16, 1, 0.3, 1); /* expo */
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--letra);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+button, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--tom-claro); outline-offset: 3px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+#poeira { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.seletor, .topo, .palco { position: relative; z-index: 1; }
+[data-tela="conversa"] #poeira { display: none; }
+
+/* seletor do protótipo (não faz parte da Dust) */
+.seletor { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px; background: #000; font: 13px/1 system-ui, sans-serif; }
+.seletor a { flex-shrink: 0; padding: 10px 12px; border-radius: 6px; color: #aaa; text-decoration: none; }
+.seletor a[aria-current] { background: #fff; color: #000; }
+.seletor .alterna-tela { margin-left: auto; border: 1px solid #333; }
+
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 8px 16px; }
+.marca { display: flex; align-items: flex-start; gap: 1px; text-decoration: none; }
+.marca-nome { font-family: var(--letra-titulo); font-weight: 500; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; }
+.marca-poeira { fill: var(--tom-claro); margin-top: -2px; }
+.topo-acoes { display: flex; align-items: center; gap: 2px; }
+.selo { display: none; font-size: 0.8rem; color: var(--suave); margin-right: 8px; }
+.botao-fantasma {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border-radius: 10px; color: var(--suave); text-decoration: none; font-size: 0.9rem;
+}
+.botao-fantasma:hover { color: var(--texto); background: var(--superficie); }
+
+/* palco: na tela vazia tudo fica no meio; na conversa a caixa desce */
+.palco {
+  flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 16px;
+  display: flex; flex-direction: column;
+}
+[data-tela="inicio"] .palco { justify-content: center; padding-bottom: 12vh; }
+[data-tela="inicio"] .conversa { display: none; }
+[data-tela="conversa"] .inicio, [data-tela="conversa"] .sugestoes { display: none; }
+
+.inicio h1 {
+  margin: 0 0 24px; text-align: center;
+  font-family: var(--letra-titulo); font-weight: 400; font-size: clamp(1.9rem, 7vw, 2.4rem);
+  line-height: 1.15; letter-spacing: -0.015em;
+}
+
+.composicao {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 8px 16px; border: 1px solid var(--linha); border-radius: 26px;
+  background: var(--superficie);
+  box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6); /* descola a caixa do fundo empoeirado */
+}
+.composicao:focus-within { border-color: #46505c; }
+.composicao textarea {
+  min-height: 52px; padding: 6px 0; resize: none; border: none; background: none; outline: none; line-height: 1.5;
+}
+.composicao textarea::placeholder { color: var(--suave); }
+.composicao-botoes { display: flex; justify-content: space-between; }
+.botao-anexar, .botao-enviar { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; cursor: pointer; }
+.botao-anexar { border: none; background: none; color: var(--suave); }
+.botao-anexar:hover { background: rgba(255, 255, 255, 0.05); color: var(--texto); }
+.botao-enviar { border: none; background: var(--texto); color: var(--fundo); }
+[data-tela="conversa"] .composicao { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); margin-top: 8px; }
+[data-tela="conversa"] .composicao textarea { min-height: 32px; height: 32px; }
+
+.sugestoes { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sugestoes button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 999px;
+  background: rgba(23, 25, 28, 0.6); color: var(--suave); font-size: 0.9rem; cursor: pointer;
+}
+.sugestoes button:hover { color: var(--texto); border-color: #46505c; }
+
+/* conversa (igual à rodada 2: seca, sem cartões) */
+.conversa { flex: 1; display: flex; flex-direction: column; gap: 32px; padding: 16px 0 24px; }
+.mensagem p { margin: 0; }
+.mensagem.pessoa { align-self: flex-end; max-width: 85%; padding: 12px 18px; border-radius: 20px; background: var(--tom); }
+.mensagem.dust { display: flex; flex-direction: column; gap: 14px; }
+.etapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.8rem; color: var(--suave); }
+.etapas li { display: flex; gap: 6px; align-items: baseline; }
+.etapas li::before { content: "✓"; color: var(--tom-claro); }
+.resultado { display: flex; flex-direction: column; }
+.resultado > p { margin: 0; }
+.resultado-peca { color: var(--suave); font-size: 0.9rem; }
+.preco { margin-top: 6px !important; }
+.preco-valor { font-family: var(--letra-titulo); font-size: clamp(2.6rem, 11vw, 3.4rem); font-weight: 400; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
+.preco-unitario { color: var(--suave); }
+.partes { margin: 20px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.partes div { display: flex; align-items: baseline; gap: 8px; }
+.partes div::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--linha); transform: translateY(-4px); }
+.partes dt { color: var(--suave); }
+.partes dd { order: 2; margin: 0; font-variant-numeric: tabular-nums lining-nums; }
+.memoria { margin-top: 10px; }
+.memoria summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--tom-claro); font-size: 0.9rem; }
+.memoria ul { margin: 0 0 8px; padding-left: 18px; font-size: 0.85rem; line-height: 1.65; color: var(--suave); }
+.memoria b { color: var(--texto); font-weight: 500; }
+.parecido { margin-top: 8px !important; font-size: 0.875rem; color: var(--suave); }
+.parecido span { color: var(--texto); }
+.ficticio { font-size: 0.8rem; color: var(--suave); }
+.botao-principal {
+  margin-top: 18px; min-height: 48px; padding: 0 22px; align-self: flex-start;
+  border: none; border-radius: 999px; background: var(--texto); color: var(--fundo); font-weight: 500; cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .selo { display: inline; }
+}
+
+/* movimento: entra com calma, 0,6 s ou mais */
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } }
+.inicio, .composicao, .sugestoes { animation: surgir 0.9s var(--entrada) both; }
+.composicao { animation-delay: 0.1s; }
+.sugestoes { animation-delay: 0.2s; }
+.mensagem.pessoa { animation: surgir 0.6s var(--entrada) both; }
+.etapas li { animation: surgir 0.6s var(--entrada) both; }
+.etapas li:nth-child(1) { animation-delay: 0.3s; }
+.etapas li:nth-child(2) { animation-delay: 0.6s; }
+.etapas li:nth-child(3) { animation-delay: 0.9s; }
+.mensagem.dust > p, .resultado { animation: surgir 0.8s var(--entrada) 1.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}

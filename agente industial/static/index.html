@@ -1,54 +1,87 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-estado="inicio">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191c">
   <title>Dust AI · Orçamentos de usinagem e caldeiraria</title>
-  <link rel="icon" href="data:,"> <!-- ícone da aba: vazio até a etapa 2 (identidade visual) -->
+  <link rel="icon" href="data:,">
+  <!-- shortcut: letras vindas do Google Fonts; antes de usar com cliente real, guardar os arquivos em static/ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/static/estilo.css">
+  <script>
+    // Tom quente é o padrão (escolhido em 09/12/2026). ?tom=frio mostra o tom antigo (e lembra); ?tom=quente volta.
+    (function () {
+      try {
+        const tom = new URLSearchParams(location.search).get("tom");
+        if (tom) localStorage.setItem("dust-tom", tom);
+        if (localStorage.getItem("dust-tom") === "frio") document.documentElement.dataset.tom = "frio";
+        // ideias guardadas do logo: ?logo=desfazendo | graos | simbolo | grande (ver marca.js)
+        const logo = new URLSearchParams(location.search).get("logo");
+        if (logo) document.documentElement.dataset.logo = logo;
+      } catch (erro) { /* navegador sem localStorage: fica o tom padrão */ }
+    })();
+  </script>
   <script src="/static/chat.js" defer></script>
+  <script src="/static/poeira.js" defer></script>
+  <script src="/static/marca.js" defer></script>
 </head>
 <body>
-  <!-- Etapa 1: tela provisória e neutra. A identidade visual entra na etapa 2. -->
+  <!-- Identidade "Raio de luz": a poeira no raio de sol que entra pela janela do galpão (só na tela vazia) -->
+  <canvas id="poeira" aria-hidden="true"></canvas>
+
   <header class="topo">
-    <div class="marca">
-      <span class="marca-nome">Dust AI</span>
-      <span class="marca-sub">Orçamentos de usinagem e caldeiraria</span>
-    </div>
+    <a class="marca" href="/" aria-label="Dust AI, início">
+      <span class="marca-nome">Dust</span>
+      <span class="marca-sub">Orçamentos de usinagem</span>
+    </a>
     <div class="topo-acoes">
       <span class="selo-motor" id="selo-motor" hidden></span>
-      <button type="button" class="botao-secundario" id="nova-conversa">Nova conversa</button>
+      <button type="button" class="botao-fantasma" id="nova-conversa">Nova conversa</button>
     </div>
   </header>
 
-  <main class="conversa" id="conversa" aria-live="polite" aria-label="Conversa com a Dust AI">
-    <div class="boas-vindas" id="boas-vindas">
-      <h1>O que vamos orçar?</h1>
-      <p>Descreva a peça ou o serviço: material, medidas, quantidade e prazo. Se tiver, mande a foto ou o desenho.</p>
-      <p class="exemplo">Exemplo: “Eixo de aço 1045, Ø50 x 300 mm, 20 peças, tolerância h7”.</p>
-    </div>
-    <noscript>
-      <p class="aviso">A Dust AI precisa de JavaScript ligado no navegador para conversar.</p>
-    </noscript>
-  </main>
+  <main class="palco">
+    <section class="inicio" id="boas-vindas" aria-labelledby="titulo-inicio">
+      <!-- ideia guardada (só com ?logo=grande): "Dust" grande que se desfaz em poeira (marca.js) -->
+      <canvas class="marca-dust" data-tamanho="56" aria-hidden="true"></canvas>
+      <h1 id="titulo-inicio">O que vamos orçar hoje?</h1>
+      <noscript>
+        <p class="aviso">A Dust AI precisa de JavaScript ligado no navegador para conversar.</p>
+      </noscript>
+    </section>
 
-  <form class="composicao" id="formulario">
-    <div class="anexos-pendentes" id="anexos-pendentes" hidden>
-      <div class="anexos-lista" id="anexos-lista"></div>
-      <p class="anexos-aviso">Use só desenhos de teste: no plano grátis, o Google pode usar os arquivos.</p>
-    </div>
-    <input type="file" id="campo-arquivo" accept="image/*,application/pdf" multiple hidden>
-    <button type="button" class="botao-secundario botao-anexar" id="botao-anexar"
-            aria-label="Anexar foto ou desenho (imagem ou PDF)" title="Anexar foto ou desenho">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-        <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"
-              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
-    <label for="campo-mensagem" class="so-leitor">Sua mensagem</label>
-    <textarea id="campo-mensagem" rows="1" maxlength="8000"
-              placeholder="Escreva sua mensagem…"></textarea>
-    <button type="submit" class="botao-enviar" id="botao-enviar">Enviar</button>
-  </form>
+    <div class="conversa" id="conversa" aria-live="polite" aria-label="Conversa com a Dust AI"></div>
+
+    <form class="composicao" id="formulario">
+      <div class="anexos-pendentes" id="anexos-pendentes" hidden>
+        <div class="anexos-lista" id="anexos-lista"></div>
+        <p class="anexos-aviso">Use só desenhos de teste: no plano grátis, o Google pode usar os arquivos.</p>
+      </div>
+      <input type="file" id="campo-arquivo" accept="image/*,application/pdf" multiple hidden>
+      <label for="campo-mensagem" class="so-leitor">Sua mensagem</label>
+      <textarea id="campo-mensagem" rows="2" maxlength="8000"
+                placeholder="Descreva a peça: material, medidas, quantidade…"></textarea>
+      <div class="composicao-botoes">
+        <button type="button" class="botao-anexar" id="botao-anexar"
+                aria-label="Anexar foto ou desenho (imagem ou PDF)" title="Anexar foto ou desenho">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="submit" class="botao-mandar" id="botao-enviar" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </form>
+
+    <ul class="sugestoes" id="sugestoes" aria-label="Sugestões para começar"></ul>
+  </main>
 </body>
 </html>

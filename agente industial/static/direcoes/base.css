@@ -1,0 +1,158 @@
+/*
+  Rodada 2: base seca (estilo ChatGPT, sem cartões). Celular primeiro.
+  Cada direção (d.css, e.css, f.css) só troca as cores e a letra:
+  --tom é a cor escura da marca, usada em superfícies grandes e calmas (balão da pessoa, botão).
+*/
+
+:root {
+  --fundo: #18191b;
+  --superficie: #212326;
+  --linha: #2e3135;
+  --texto: #eaeaea;
+  --suave: #9a9da2;
+  --tom: #2a2d31;
+  --tom-claro: #cfd3d8;
+  --acao: #2a2d31;
+  --sobre-acao: #eaeaea;
+  --letra: system-ui, sans-serif;
+  --letra-preco: var(--letra);
+  --entrada: cubic-bezier(0.16, 1, 0.3, 1); /* expo: começa rápido e assenta devagar */
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--letra);
+  font-size: 16px;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+button, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--tom-claro); outline-offset: 3px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* seletor do protótipo (não faz parte da Dust) */
+.seletor { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px; background: #000; font: 13px/1 system-ui, sans-serif; }
+.seletor a { flex-shrink: 0; padding: 10px 12px; border-radius: 6px; color: #aaa; text-decoration: none; }
+.seletor a[aria-current] { background: #fff; color: #000; }
+.seletor .alterna-tela { margin-left: auto; border: 1px solid #333; }
+
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 8px 16px; }
+.marca { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.marca-simbolo { display: none; }
+.marca-nome { font-weight: 600; font-size: 1.1rem; letter-spacing: -0.01em; }
+.topo-acoes { display: flex; align-items: center; gap: 2px; }
+.selo { display: none; font-size: 0.8rem; color: var(--suave); margin-right: 8px; }
+.botao-fantasma {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border-radius: 10px; color: var(--suave); text-decoration: none; font-size: 0.9rem;
+}
+.botao-fantasma:hover { color: var(--texto); background: var(--superficie); }
+
+.conversa {
+  flex: 1; width: 100%; max-width: 700px; margin: 0 auto;
+  padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 32px;
+}
+.inicio { display: none; }
+[data-tela="inicio"] .inicio { display: block; margin: auto 0; }
+[data-tela="inicio"] .conversa .mensagem { display: none; }
+.inicio h1 { margin: 0 0 8px; font-size: 1.75rem; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; }
+.inicio p { margin: 0 0 24px; color: var(--suave); }
+.sugestoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sugestoes li + li { border-top: 1px solid var(--linha); }
+.sugestoes button {
+  width: 100%; min-height: 52px; padding: 12px 2px; text-align: left;
+  border: none; background: none; color: var(--suave); cursor: pointer;
+}
+.sugestoes button:hover { color: var(--texto); }
+.sugestoes button::after { content: " ↗"; color: var(--tom-claro); opacity: 0.7; }
+
+.mensagem p { margin: 0; }
+.mensagem.pessoa {
+  align-self: flex-end; max-width: 85%; padding: 12px 18px;
+  border-radius: 20px; background: var(--tom);
+}
+.mensagem.dust { display: flex; flex-direction: column; gap: 14px; }
+
+/* a Dust mostra o que fez (pesquisa: ver o trabalho dá mais valor ao resultado), em uma linha discreta */
+.etapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.8rem; color: var(--suave); }
+.etapas li { display: flex; gap: 6px; align-items: baseline; }
+.etapas li::before { content: "✓"; color: var(--tom-claro); }
+
+/* o resultado é texto, não cartão: o preço grande e a conta como uma nota de orçamento */
+.resultado { display: flex; flex-direction: column; }
+.resultado > p { margin: 0; }
+.resultado-peca { color: var(--suave); font-size: 0.9rem; }
+.preco { display: flex; flex-direction: column; margin-top: 6px !important; }
+.preco-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.preco-valor { font-family: var(--letra-preco); font-size: clamp(2.6rem, 11vw, 3.4rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
+.preco-unitario { color: var(--suave); font-variant-numeric: tabular-nums lining-nums; }
+
+.partes { margin: 20px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.partes div { display: flex; align-items: baseline; gap: 8px; }
+.partes div::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--linha); transform: translateY(-4px); }
+.partes dt { color: var(--suave); }
+.partes dd { order: 2; margin: 0; font-variant-numeric: tabular-nums lining-nums; }
+.barra-partes { display: none; }
+
+.memoria { margin-top: 10px; }
+.memoria summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--tom-claro); font-size: 0.9rem; }
+.memoria ul { margin: 0 0 8px; padding-left: 18px; font-size: 0.85rem; line-height: 1.65; color: var(--suave); }
+.memoria b { color: var(--texto); font-weight: 500; }
+.parecido { margin-top: 8px !important; font-size: 0.875rem; color: var(--suave); }
+.parecido span { color: var(--texto); }
+.ficticio { font-size: 0.8rem; color: var(--suave); }
+
+.botao-principal {
+  margin-top: 18px; min-height: 48px; padding: 0 22px; align-self: flex-start;
+  border: none; border-radius: 999px; background: var(--acao); color: var(--sobre-acao);
+  font-weight: 500; cursor: pointer;
+}
+
+/* caixa de mensagem: uma peça só, com o clipe e o Enviar dentro */
+.composicao {
+  position: sticky; bottom: 0; width: 100%; max-width: 700px; margin: 0 auto;
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--fundo);
+  display: flex; gap: 4px; align-items: flex-end;
+}
+.composicao::before {
+  content: ""; position: absolute; inset: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  border-radius: 26px; background: var(--superficie); border: 1px solid var(--linha); z-index: 0;
+}
+.composicao > * { position: relative; z-index: 1; }
+.composicao textarea {
+  flex: 1; min-height: 52px; padding: 14px 4px; resize: none;
+  border: none; background: none; outline: none;
+}
+.composicao:focus-within::before { border-color: var(--suave); }
+.composicao textarea::placeholder { color: var(--suave); }
+.botao-anexar, .botao-enviar { min-width: 44px; min-height: 44px; margin: 4px; border-radius: 999px; cursor: pointer; }
+.botao-anexar { display: grid; place-items: center; border: none; background: none; color: var(--suave); }
+.botao-enviar { padding: 0 16px; border: none; background: var(--texto); color: var(--fundo); font-weight: 600; }
+
+@media (min-width: 720px) {
+  .selo { display: inline; }
+  .conversa { padding-top: 40px; }
+  .inicio h1 { font-size: 2.1rem; }
+}
+
+/* movimento: entra com calma, 0,6 s ou mais */
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } }
+.mensagem.pessoa { animation: surgir 0.6s var(--entrada) both; }
+.etapas li { animation: surgir 0.6s var(--entrada) both; }
+.etapas li:nth-child(1) { animation-delay: 0.3s; }
+.etapas li:nth-child(2) { animation-delay: 0.6s; }
+.etapas li:nth-child(3) { animation-delay: 0.9s; }
+.mensagem.dust > p, .resultado { animation: surgir 0.8s var(--entrada) 1.3s both; }
+.inicio { animation: surgir 0.8s var(--entrada) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Direções (poeira)</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Rodada 3 (poeira): ?d=g, ?d=h, ?d=i. Abre na tela vazia; ?tela=conversa mostra um orçamento.
+       Rodadas anteriores guardadas em index.html (?d=a até ?d=f).
+       Números tirados da calculadora com o cadastro de exemplo (valores fictícios). -->
+  <link id="fontes" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/direcoes/base3.css">
+  <link id="estilo" rel="stylesheet" href="/static/direcoes/g.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const d = ["g", "h", "i"].includes(p.get("d")) ? p.get("d") : "g";
+      const fontes = {
+        g: "family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600",
+        h: "family=Host+Grotesk:wght@400;500;600",
+        i: "family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600",
+      };
+      document.getElementById("fontes").href = `https://fonts.googleapis.com/css2?${fontes[d]}&display=swap`;
+      document.getElementById("estilo").href = `/static/direcoes/${d}.css`;
+      document.documentElement.dataset.direcao = d;
+      document.documentElement.dataset.tela = p.get("tela") === "conversa" ? "conversa" : "inicio";
+    })();
+  </script>
+  <script src="/static/direcoes/poeira.js" defer></script>
+</head>
+<body>
+  <canvas id="poeira" aria-hidden="true"></canvas>
+
+  <nav class="seletor" aria-label="Escolher direção">
+    <a data-d="g" href="?d=g">G · Raio de luz</a>
+    <a data-d="h" href="?d=h">H · A poeira baixa</a>
+    <a data-d="i" href="?d=i">I · Grão</a>
+    <a class="alterna-tela" id="alterna-tela" href="?tela=conversa">Ver orçamento</a>
+  </nav>
+
+  <header class="topo">
+    <a class="marca" href="#" aria-label="Dust AI">
+      <span class="marca-nome">Dust</span>
+      <svg class="marca-poeira" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <circle cx="2.5" cy="12.5" r="1.6"/><circle cx="7" cy="9" r="1.15" opacity=".7"/>
+        <circle cx="10.5" cy="4.5" r=".85" opacity=".45"/><circle cx="14" cy="2" r=".6" opacity=".25"/>
+      </svg>
+    </a>
+    <div class="topo-acoes">
+      <span class="selo">Equipe · Oficina Exemplo</span>
+      <a class="botao-fantasma" href="#">Oficina</a>
+      <a class="botao-fantasma" href="#">Nova conversa</a>
+    </div>
+  </header>
+
+  <main class="palco">
+    <section class="inicio" aria-labelledby="titulo-inicio">
+      <h1 id="titulo-inicio">O que vamos orçar hoje?</h1>
+    </section>
+
+    <div class="conversa">
+      <div class="mensagem pessoa">
+        <p>Eixo 1045 Ø50 x 300, pontas Ø40 h7, 20 peças. Bruto barra Ø52 x 305. Serra 0,2 h de setup e 0,05 h por peça. Torno CNC 1,5 h de setup e 0,35 h por peça.</p>
+      </div>
+
+      <article class="mensagem dust">
+        <ol class="etapas" aria-label="O que a Dust fez">
+          <li>Conferi o pedido: não falta nada</li>
+          <li>Busquei os valores no cadastro da oficina</li>
+          <li>Calculei material, máquinas, impostos e margem</li>
+        </ol>
+        <p>Pronto. Mais da metade do custo é o torno CNC.</p>
+        <section class="resultado" aria-label="Resultado do orçamento">
+          <p class="resultado-peca">Eixo 1045 Ø50 x 300, pontas Ø40 h7 · 20 pç</p>
+          <p class="preco"><span class="so-leitor">Preço total</span><span class="preco-valor">R$&nbsp;3.347,74</span></p>
+          <p class="preco-unitario">R$&nbsp;167,39 por peça</p>
+          <dl class="partes">
+            <div><dt>Material</dt><dd>R$&nbsp;1.014,46</dd></div>
+            <div><dt>Máquinas</dt><dd>R$&nbsp;1.262,00</dd></div>
+            <div><dt>Impostos 12%</dt><dd>R$&nbsp;401,73</dd></div>
+            <div><dt>Margem 20%</dt><dd>R$&nbsp;669,55</dd></div>
+          </dl>
+          <details class="memoria">
+            <summary>Memória de cálculo</summary>
+            <ul>
+              <li>Aço SAE 1045, barra Ø52 x 305 mm: 5,085 kg × (1 + 5% perda) × R$ 9,50/kg × 20 pç = <b>R$ 1.014,46</b></li>
+              <li>Serra fita: (0,2 h setup + 0,05 h × 20 pç) = 1,2 h × R$ 60,00/h = <b>R$ 72,00</b></li>
+              <li>Torno CNC, desbaste e acabamento: (1,5 h setup + 0,35 h × 20 pç) = 8,5 h × R$ 140,00/h = <b>R$ 1.190,00</b></li>
+            </ul>
+          </details>
+          <p class="parecido"><span>Parecido já aprovado</span> nº 0006 · Eixo 1045 Ø50 x 300 com rasgo de chaveta · R$ 196,48/pç</p>
+          <p class="ficticio">Oficina Exemplo · valores fictícios</p>
+          <button type="button" class="botao-principal">Aprovar e gerar proposta</button>
+        </section>
+      </article>
+    </div>
+
+    <form class="composicao" onsubmit="return false">
+      <label for="campo" class="so-leitor">Sua mensagem</label>
+      <textarea id="campo" rows="2" placeholder="Descreva a peça: material, medidas, quantidade…"></textarea>
+      <div class="composicao-botoes">
+        <button type="button" class="botao-anexar" aria-label="Anexar desenho">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="submit" class="botao-enviar" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <ul class="sugestoes" aria-label="Sugestões">
+      <li><button type="button">Orçar um eixo</button></li>
+      <li><button type="button">Que barra eu compro?</button></li>
+      <li><button type="button">O que falta no pedido?</button></li>
+    </ul>
+  </main>
+
+  <script>
+    (function () {
+      const d = document.documentElement.dataset.direcao;
+      const conversa = document.documentElement.dataset.tela === "conversa";
+      document.querySelectorAll(".seletor [data-d]").forEach((a) => {
+        a.href = `?d=${a.dataset.d}${conversa ? "&tela=conversa" : ""}`;
+        if (a.dataset.d === d) a.setAttribute("aria-current", "page");
+      });
+      const alterna = document.getElementById("alterna-tela");
+      alterna.href = `?d=${d}${conversa ? "" : "&tela=conversa"}`;
+      alterna.textContent = conversa ? "Ver tela vazia" : "Ver orçamento";
+    })();
+  </script>
+</body>
+</html>

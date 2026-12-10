@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Direções visuais</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Protótipo das direções. Rodada 2: ?d=d, ?d=e, ?d=f. Rodada 1 (recusada, guardada): ?d=a, ?d=b, ?d=c.
+       ?tela=inicio mostra a tela vazia.
+       Números tirados da calculadora com o cadastro de exemplo (valores fictícios). -->
+  <link id="fontes" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link id="base" rel="stylesheet" href="/static/direcoes/base.css">
+  <link id="estilo" rel="stylesheet" href="/static/direcoes/d.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const d = ["a", "b", "c", "d", "e", "f"].includes(p.get("d")) ? p.get("d") : "d";
+      const fontes = {
+        a: "family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600",
+        b: "family=Archivo:wght@400;500;600;700&family=Martian+Mono:wght@400;500",
+        c: "family=Hanken+Grotesk:wght@400;500;600;800;900&family=Spline+Sans+Mono:wght@400;500",
+        d: "family=Host+Grotesk:wght@400;500;600;700",
+        e: "family=Schibsted+Grotesk:wght@400;500;600;700",
+        f: "family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600",
+      };
+      if ("abc".includes(d)) document.getElementById("base").href = "/static/direcoes/base-v1.css";
+      document.getElementById("fontes").href = `https://fonts.googleapis.com/css2?${fontes[d]}&display=swap`;
+      document.getElementById("estilo").href = `/static/direcoes/${d}.css`;
+      document.documentElement.dataset.direcao = d;
+      if (p.get("tela") === "inicio") document.documentElement.dataset.tela = "inicio";
+    })();
+  </script>
+</head>
+<body>
+  <nav class="seletor" aria-label="Escolher direção">
+    <a href="?d=d" data-d="d">D · Aço revenido</a>
+    <a href="?d=e" data-d="e">E · Verde de máquina</a>
+    <a href="?d=f" data-d="f">F · Grafite</a>
+    <a href="?" class="alterna-tela" id="alterna-tela">Tela inicial</a>
+  </nav>
+
+  <header class="topo">
+    <a class="marca" href="#" aria-label="Dust AI">
+      <span class="marca-simbolo" aria-hidden="true"></span>
+      <span class="marca-nome">Dust</span>
+    </a>
+    <div class="topo-acoes">
+      <span class="selo">Equipe · Oficina Exemplo</span>
+      <a class="botao-fantasma" href="#">Oficina</a>
+      <a class="botao-fantasma" href="#">Nova conversa</a>
+    </div>
+  </header>
+
+  <main class="conversa">
+    <section class="inicio" aria-labelledby="titulo-inicio">
+      <h1 id="titulo-inicio">O que vamos orçar?</h1>
+      <p>Descreva a peça: material, medidas, quantidade e as horas de máquina. Se tiver, mande o desenho.</p>
+      <ul class="sugestoes">
+        <li><button type="button">Eixo 1045 Ø50 x 300, 20 peças</button></li>
+        <li><button type="button">Que barra eu compro para um eixo Ø48?</button></li>
+        <li><button type="button">O que falta neste pedido?</button></li>
+      </ul>
+    </section>
+
+    <div class="mensagem pessoa">
+      <p>Eixo 1045 Ø50 x 300, pontas Ø40 h7, 20 peças. Bruto barra Ø52 x 305. Serra 0,2 h de setup e 0,05 h por peça. Torno CNC 1,5 h de setup e 0,35 h por peça.</p>
+    </div>
+
+    <article class="mensagem dust">
+      <ol class="etapas" aria-label="O que a Dust fez">
+        <li>Conferi o pedido: não falta nada</li>
+        <li>Busquei os valores no cadastro da oficina</li>
+        <li>Calculei material, máquinas, impostos e margem</li>
+      </ol>
+
+      <p>Pronto. Mais da metade do custo é o torno CNC.</p>
+
+      <section class="resultado" aria-label="Resultado do orçamento">
+        <p class="resultado-peca">Eixo 1045 Ø50 x 300, pontas Ø40 h7 · 20 pç</p>
+        <p class="preco"><span class="preco-rotulo">Preço total</span>
+          <span class="preco-valor">R$&nbsp;3.347,74</span></p>
+        <p class="preco-unitario">R$&nbsp;167,39 por peça</p>
+
+        <dl class="partes">
+          <div><dt>Material</dt><dd>R$&nbsp;1.014,46</dd></div>
+          <div><dt>Máquinas</dt><dd>R$&nbsp;1.262,00</dd></div>
+          <div><dt>Impostos 12%</dt><dd>R$&nbsp;401,73</dd></div>
+          <div><dt>Margem 20%</dt><dd>R$&nbsp;669,55</dd></div>
+        </dl>
+        <div class="barra-partes" aria-hidden="true">
+          <span style="--p: 30.3"></span><span style="--p: 37.7"></span><span style="--p: 12"></span><span style="--p: 20"></span>
+        </div>
+
+        <details class="memoria">
+          <summary>Memória de cálculo</summary>
+          <ul>
+            <li>Aço SAE 1045, barra Ø52 x 305 mm: 5,085 kg × (1 + 5% perda) × R$ 9,50/kg × 20 pç = <b>R$ 1.014,46</b></li>
+            <li>Serra fita: (0,2 h setup + 0,05 h × 20 pç) = 1,2 h × R$ 60,00/h = <b>R$ 72,00</b></li>
+            <li>Torno CNC, desbaste e acabamento: (1,5 h setup + 0,35 h × 20 pç) = 8,5 h × R$ 140,00/h = <b>R$ 1.190,00</b></li>
+          </ul>
+        </details>
+
+        <p class="parecido"><span>Parecido já aprovado</span> nº 0006 · Eixo 1045 Ø50 x 300 com rasgo de chaveta · R$ 196,48/pç</p>
+        <p class="ficticio">Oficina Exemplo · valores fictícios</p>
+
+        <button type="button" class="botao-principal">Aprovar e gerar proposta</button>
+      </section>
+    </article>
+  </main>
+
+  <form class="composicao" onsubmit="return false">
+    <button type="button" class="botao-anexar" aria-label="Anexar desenho">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <label for="campo" class="so-leitor">Sua mensagem</label>
+    <textarea id="campo" rows="1" placeholder="Descreva a peça…"></textarea>
+    <button type="submit" class="botao-enviar">Enviar</button>
+  </form>
+
+  <script>
+    const p = new URLSearchParams(location.search);
+    const d = document.documentElement.dataset.direcao;
+    const inicio = document.documentElement.dataset.tela === "inicio";
+    document.querySelectorAll(".seletor [data-d]").forEach((a) => {
+      a.href = `?d=${a.dataset.d}${inicio ? "&tela=inicio" : ""}`;
+      if (a.dataset.d === d) a.setAttribute("aria-current", "page");
+    });
+    const alterna = document.getElementById("alterna-tela");
+    alterna.href = `?d=${d}${inicio ? "" : "&tela=inicio"}`;
+    alterna.textContent = inicio ? "Ver orçamento" : "Ver tela inicial";
+  </script>
+</body>
+</html>

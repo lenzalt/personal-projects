@@ -1,0 +1,13 @@
+/*
+  H · A poeira baixa: a poeira flutua na tela vazia e assenta quando a pessoa vai escrever
+  (é a hora de focar no pedido). Movimento em poeira.js.
+  Host Grotesk: sem serifa, mais seca.
+*/
+:root {
+  --fundo: #16181b;
+  --tom: #22344a;
+  --letra: "Host Grotesk", system-ui, sans-serif;
+  --letra-titulo: var(--letra);
+}
+.inicio h1, .preco-valor { font-weight: 500; letter-spacing: -0.03em; }
+.marca-nome { font-weight: 600; font-size: 1.15rem; }

@@ -1,0 +1,55 @@
+/*
+  B · Traçado: a Dust como desenho técnico.
+  Azul-tinta com quadriculado fraco de prancheta, ciano de linha de cota,
+  Archivo (letra de engenharia, larga e firme) e Martian Mono nos números.
+  O preço aparece entre duas linhas de cota, como uma medida do desenho.
+*/
+:root {
+  --fundo: #0a1421;
+  --superficie: #102033;
+  --linha: #1d3350;
+  --texto: #e4ecf5;
+  --suave: #8aa0b8;
+  --destaque: #6fd3ff;
+  --sobre-destaque: #04121f;
+  --raio: 4px;
+  --letra: "Archivo", system-ui, sans-serif;
+  --letra-numero: "Martian Mono", ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--fundo);
+  background-image:
+    linear-gradient(rgba(111, 211, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(111, 211, 255, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.composicao { background: linear-gradient(transparent, var(--fundo) 30%); }
+
+/* símbolo: marca de centro de furo (a cruz que todo desenho técnico tem) */
+.marca-simbolo {
+  width: 18px; height: 18px; border: 1.5px solid var(--destaque); border-radius: 50%;
+  background:
+    linear-gradient(var(--destaque), var(--destaque)) center / 1.5px 100% no-repeat,
+    linear-gradient(var(--destaque), var(--destaque)) center / 100% 1.5px no-repeat;
+}
+.marca-nome { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.01em; }
+
+.inicio h1 { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; }
+
+.resultado { padding: 20px 0; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
+.preco { position: relative; padding: 14px 0 10px; }
+.preco::before, .preco::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 9px;
+  border-left: 1px solid var(--destaque); border-right: 1px solid var(--destaque);
+  background: linear-gradient(var(--destaque), var(--destaque)) center / 100% 1px no-repeat;
+  opacity: 0.7;
+}
+.preco::before { top: 0; }
+.preco::after { bottom: -6px; }
+.preco-rotulo { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 8px; background: var(--fundo); color: var(--destaque); font-family: var(--letra-numero); font-size: 0.7rem; }
+.preco-valor { font-size: clamp(2.2rem, 9vw, 3.2rem); font-weight: 500; text-align: center; letter-spacing: -0.04em; }
+.preco-unitario { text-align: center; margin-top: 8px !important; }
+.partes dd { color: var(--texto); }
+.barra-partes span:first-child, .barra-partes span:nth-child(2) { background: var(--destaque); }
+.mensagem.pessoa { border: 1px solid var(--linha); }

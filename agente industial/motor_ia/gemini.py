@@ -27,7 +27,7 @@ import time
 from google import genai
 from google.genai import errors, types
 
-from calculos.cadastro import carregar_oficina
+from calculos.cadastro import carregar_oficina, nome_oficina_ativa
 
 from .base import Mensagem, MotorIA, RespostaMotor, Tela
 from .ferramentas import FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, reais_sem_fonte
@@ -51,6 +51,18 @@ def _pediu_peso(falas_da_pessoa: str) -> bool:
 def _pediu_barra(texto: str) -> bool:
     """O cliente perguntou de que barra sai a peça (ou do sobremetal)."""
     return bool(re.search(r"\bbarra|sobremetal|bitola", texto, re.IGNORECASE))
+
+
+def _so_duvida(texto: str) -> bool:
+    """Cumprimento ou pergunta de dúvida, sem pedir orçamento ("Que barra eu compro?", "oi").
+    Nesses casos as travas de orçamento da equipe não agem: a resposta sai numa ida só e a IA
+    não é empurrada para pedir quantidade e operações de quem só queria tirar uma dúvida."""
+    t = texto.strip().lower()
+    if re.search(r"or[cç]a|pre[cç]o|cota[cç]|quanto (fica|custa|sai|cobra|daria)|\bvalor", t):
+        return False
+    return "?" in t or bool(re.match(
+        r"(oi|ol[aá]|bom dia|boa tarde|boa noite|e a[ií]|tudo bem|obrigad|valeu|que |qual|quais|como|"
+        r"por ?qu|o que|quando|onde|quanto pesa|explica|me explica)\b", t))
 
 
 def _demorou(erro: Exception) -> bool:
@@ -84,8 +96,7 @@ class MotorGemini(MotorIA):
         self.modelo = os.getenv("GEMINI_MODELO", MODELO_PADRAO).strip()
         self.reserva = os.getenv("GEMINI_RESERVA", MODELO_RESERVA).strip()
         self.principal_parado_ate = 0.0  # shortcut: vale só para este processo, basta com um servidor
-        self.nome_oficina = os.getenv("OFICINA", "exemplo").strip()
-        carregar_oficina(self.nome_oficina)  # confere o cadastro já ao ligar o servidor
+        carregar_oficina(nome_oficina_ativa())  # confere o cadastro já ao ligar o servidor
         # Cada tela tem as suas ferramentas (o cliente não tem a de orçamento).
         self.ferramentas = {
             tela: types.Tool(function_declarations=[
@@ -123,7 +134,7 @@ class MotorGemini(MotorIA):
 
     def responder(self, historico: list[Mensagem], tela: Tela = "cliente") -> RespostaMotor:
         # Cadastro, instruções e glossário são lidos na hora: edições valem sem reiniciar.
-        oficina = carregar_oficina(self.nome_oficina)
+        oficina = carregar_oficina(nome_oficina_ativa())  # a tela /oficina pode ter salvo outra
         config = types.GenerateContentConfig(
             system_instruction=montar_instrucoes(oficina, tela),
             tools=[self.ferramentas[tela]],
@@ -152,6 +163,7 @@ class MotorGemini(MotorIA):
         usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava da lista não age)
         ja_pediu_barra = False  # trava do "consultei a tabela" sem consultar (só no cliente)
 
+        orcando = tela == "equipe" and not _so_duvida(historico[-1].texto)  # travas de orçamento
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
         calculos: list[str] = []
         orcamentos: list[dict] = []
@@ -178,7 +190,7 @@ class MotorGemini(MotorIA):
                         print(f"[Dust AI] Valores inventados bloqueados: {inventados}")
                         texto = "Não consegui fechar essa conta com segurança. Pode mandar os dados de novo?"
                     # Trava: na equipe, resposta sem conta e sem pergunta costuma ser "vou calcular" e parar.
-                    if tela == "equipe" and not calculou and "?" not in texto and not ja_cobrou:
+                    if orcando and not usou_ferramenta and "?" not in texto and not ja_cobrou:
                         ja_cobrou = True
                         conversa.append(resposta.candidates[0].content)
                         conversa.append(types.Content(role="user", parts=[types.Part(text=(
@@ -188,7 +200,7 @@ class MotorGemini(MotorIA):
                         continue
                     # Trava: na equipe, pergunta sem conta e sem conferir = a lista do que falta não aparece.
                     # (Com arquivo novo, a IA primeiro confirma o que leu: aí não cobra a lista.)
-                    if (tela == "equipe" and not usou_ferramenta and "?" in texto
+                    if (orcando and not usou_ferramenta and "?" in texto
                             and not historico[-1].anexos and not ja_pediu_conferencia):
                         ja_pediu_conferencia = True
                         conversa.append(resposta.candidates[0].content)

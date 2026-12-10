@@ -11,7 +11,7 @@
 */
 
 const conversa = document.getElementById("conversa");
-const boasVindas = document.getElementById("boas-vindas");
+const sugestoes = document.getElementById("sugestoes");
 const formulario = document.getElementById("formulario");
 const campo = document.getElementById("campo-mensagem");
 const botaoEnviar = document.getElementById("botao-enviar");
@@ -31,9 +31,85 @@ let pendentes = [];                      // arquivos escolhidos e ainda não env
 const tela = location.pathname.startsWith("/equipe") ? "equipe" : "cliente";
 if (tela === "equipe") {
   document.body.classList.add("tela-equipe");
-  document.querySelector(".marca-sub").textContent = "Equipe da oficina";
+  document.querySelector(".marca-sub").textContent = "Equipe";
   document.title = "Dust AI · Equipe";
+  const linkEmpresa = document.createElement("a");
+  linkEmpresa.href = "/empresa";
+  linkEmpresa.className = "botao-fantasma";
+  linkEmpresa.textContent = "Empresa";
+  linkEmpresa.title = "Valores da empresa: hora das máquinas, preço do kg, margem";
+  botaoNova.before(linkEmpresa);
+  document.querySelector(".marca").href = "/equipe";
+
+  // Cadastro ainda com valores de exemplo: os preços sairiam errados. Avisa antes da primeira mensagem.
+  fetch("/api/oficina").then((r) => r.ok ? r.json() : null).then((dados) => {
+    if (!dados || !dados.oficina.ficticio) return;
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-cadastro";
+    aviso.innerHTML = 'Os preços ainda são de exemplo. Antes de orçar, cadastre a hora das máquinas, o preço do material e a margem da sua empresa. <a href="/empresa">Cadastrar minha empresa</a>';
+    document.getElementById("titulo-inicio").after(aviso);
+  }).catch(() => {});  // sem resposta do servidor: o chat funciona igual, só sem o aviso
 }
+
+// Tela vazia (poeira, caixa no meio) ou conversa (caixa embaixo): o CSS e a poeira leem isto
+const DICA_INICIO = campo.placeholder;
+function mudarEstado(estado) {
+  document.documentElement.dataset.estado = estado;
+  // na conversa a caixa fica baixa, com uma dica curta que cabe numa linha do celular
+  campo.placeholder = estado === "inicio" ? DICA_INICIO : "Escreva sua mensagem…";
+  campo.rows = estado === "inicio" ? 2 : 1;
+  ajustarAltura();
+}
+
+// Sugestões da tela vazia: perguntas completas, com material e medidas, que a Dust responde na
+// hora sem pedir mais nada. "O que é a Dust?" fica sempre; as outras 3 são sorteadas do banco a
+// cada vez que a página abre. Tocar envia direto. No cliente, nada de preço (a tela do cliente não orça).
+// Pode acrescentar perguntas: [rótulo curto do botão, pergunta completa que vai para a Dust].
+const BANCO_SUGESTOES = {
+  equipe: [
+    ["Que barra eu compro?", "Que barra de aço SAE 1045 eu compro para um eixo Ø48 x 200 mm?"],
+    ["Barra para um pino", "Que barra trefilada de aço SAE 1020 eu compro para um pino Ø25 mm?"],
+    ["Peso de uma chapa", "Quanto pesa uma chapa de aço SAE 1020 de 1000 x 500 x 10 mm?"],
+    ["Peso de um tarugo", "Quanto pesa um tarugo de alumínio 6351 Ø80 x 500 mm?"],
+    ["Como baixar o custo?", "Como deixar uma peça usinada mais barata sem perder qualidade?"],
+    ["Lote maior, preço menor?", "Por que um lote maior baixa o preço de cada peça?"],
+    ["H7 ou h7?", "Qual a diferença entre H7 e h7 num desenho?"],
+    ["Trefilada ou laminada?", "Qual a diferença entre barra trefilada e barra laminada?"],
+    ["Por que o inox demora?", "Por que o inox demora mais para usinar que o aço carbono?"],
+    ["O que é Ra 0,8?", "O que significa Ra 0,8 num desenho e o que muda na usinagem?"],
+    ["Orçar um eixo de exemplo", "Orce 20 eixos de aço SAE 1045 Ø50 x 300 mm. Bruto: barra Ø2\" x 305 mm. Serra fita: setup 0,2 h e 0,1 h por peça. Torno CNC: setup 1,5 h e 0,4 h por peça."],
+  ],
+  cliente: [
+    ["O que mandar para orçar?", "O que eu preciso mandar para pedir um orçamento de usinagem?"],
+    ["Peso de uma barra", "Quanto pesa uma barra redonda de aço SAE 1045, Ø50 x 1000 mm?"],
+    ["Peso de uma chapa", "Quanto pesa uma chapa de aço SAE 1020 de 500 x 500 x 6 mm?"],
+    ["1020 ou 1045?", "Qual a diferença entre o aço SAE 1020 e o SAE 1045?"],
+    ["Inox 304 ou 316?", "Qual a diferença entre inox 304 e inox 316?"],
+    ["O que é tecnil?", "O que é tecnil e para que ele serve?"],
+    ["De que barra sai meu eixo?", "De que barra sai um eixo de aço SAE 1045 com Ø48 mm?"],
+    ["O que é tolerância?", "O que é tolerância num desenho de peça?"],
+    ["Peça pela amostra", "O que é fazer uma peça pela amostra?"],
+    ["Alumínio para usinar", "Qual alumínio é bom para peças usinadas de uso geral?"],
+  ],
+};
+const sortear = (lista) => lista.map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+const TEXTOS_SUGESTOES = [
+  ["O que é a Dust?", tela === "equipe" ? "O que é a Dust AI e como ela ajuda a equipe?" : "O que é a Dust AI e como ela me ajuda?"],
+  ...sortear(BANCO_SUGESTOES[tela]).slice(0, 3),
+];
+TEXTOS_SUGESTOES.forEach(([rotulo, texto]) => {
+  const item = document.createElement("li");
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.textContent = rotulo;
+  botao.addEventListener("click", () => {
+    if (esperando) return;
+    campo.value = texto;
+    formulario.requestSubmit();  // mesma rota de quem digita e aperta enviar
+  });
+  item.append(botao);
+  sugestoes.append(item);
+});
 
 let historico = [];      // [{ papel: "usuario" | "assistente", texto: "..." }]
 let esperando = false;   // true enquanto aguarda a resposta do servidor
@@ -54,7 +130,7 @@ fetch("/api/status")
   .catch(() => {});
 
 function adicionarBalao(texto, tipo) {
-  boasVindas.hidden = true;
+  mudarEstado("conversa");
   const balao = document.createElement("div");
   balao.className = `mensagem mensagem-${tipo}`;
   balao.textContent = texto; // textContent (e não innerHTML) evita injeção de código
@@ -112,6 +188,24 @@ function adicionarMemoria(balao, calculo) {
   conta.textContent = juntarReais(calculo);
   bloco.append(titulo, conta);
   balao.appendChild(bloco);
+}
+
+// Preço do orçamento em destaque (os números vêm da calculadora, não do texto da IA)
+const reais = (valor) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function adicionarPreco(balao, orcamento) {
+  const bloco = document.createElement("p");
+  bloco.className = "preco-orcamento";
+  const peca = document.createElement("span");
+  peca.className = "preco-peca";
+  peca.textContent = `${orcamento.descricao_peca} · ${orcamento.quantidade} pç`;
+  const total = document.createElement("span");
+  total.className = "preco-valor";
+  total.textContent = reais(orcamento.preco_total);
+  const unitario = document.createElement("span");
+  unitario.className = "preco-unitario";
+  unitario.textContent = `${reais(orcamento.preco_unitario)} por peça`;
+  bloco.append(peca, total, unitario);
+  balao.append(bloco);
 }
 
 // Bloco "Para orçar": o que o pedido já tem e o que falta (a lista vem do código, não da IA)
@@ -373,7 +467,7 @@ async function enviar(texto, anexos) {
   historico.push({ papel: "usuario", texto, anexos });
   const balao = adicionarBalao(texto, "usuario");
   if (anexos.length) mostrarAnexosNoBalao(balao, anexos);
-  const aguarde = adicionarBalao("Dust AI está escrevendo…", "assistente");
+  const aguarde = adicionarBalao("Dust está pensando…", "assistente");
   aguarde.classList.add("digitando");
 
   try {
@@ -395,8 +489,10 @@ async function enviar(texto, anexos) {
     historico.push({ papel: "assistente", texto: textoHistorico });
     aguarde.classList.remove("digitando");
     aguarde.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
+    const orcamentos = dados.orcamentos || [];
+    orcamentos.forEach((orcamento) => adicionarPreco(aguarde, orcamento));
     calculos.forEach((calculo) => adicionarMemoria(aguarde, calculo));
-    (dados.orcamentos || []).forEach((orcamento) => adicionarAprovacao(aguarde, orcamento));
+    orcamentos.forEach((orcamento) => adicionarAprovacao(aguarde, orcamento));
     if (dados.conferencia) adicionarConferencia(aguarde, dados.conferencia);
   } catch (erro) {
     console.error(erro);
@@ -443,7 +539,7 @@ botaoNova.addEventListener("click", () => {
   pendentes = [];
   mostrarPendentes();
   conversa.querySelectorAll(".mensagem").forEach((el) => el.remove());
-  boasVindas.hidden = false;
+  mudarEstado("inicio");
   campo.value = "";
   ajustarAltura();
   campo.focus();

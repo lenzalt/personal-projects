@@ -1,0 +1,9 @@
+/*
+  G · Raio de luz: a poeira suspensa no raio de sol que entra pela janela do galpão.
+  O raio e as partículas são desenhados por poeira.js, só na tela vazia.
+  Letras do F (que ele gostou): Newsreader no título, no nome e no preço; Figtree no resto.
+*/
+:root {
+  --letra: "Figtree", system-ui, sans-serif;
+  --letra-titulo: "Newsreader", Georgia, serif;
+}

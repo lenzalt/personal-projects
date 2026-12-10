@@ -1,0 +1,22 @@
+/*
+  F · Grafite: o mais seco, quase só tons de cinza, como o ChatGPT.
+  O que dá cara própria é a letra: Newsreader (com serifa) no título e no preço,
+  como um documento impresso; Figtree no resto.
+*/
+:root {
+  --fundo: #1a1a1a;
+  --superficie: #242424;
+  --linha: #333333;
+  --texto: #ececec;
+  --suave: #9e9e9e;
+  --tom: #2e2e2e;
+  --tom-claro: #d6d6d6;
+  --acao: #ececec;
+  --sobre-acao: #1a1a1a;
+  --letra: "Figtree", system-ui, sans-serif;
+  --letra-preco: "Newsreader", Georgia, serif;
+}
+.marca-nome, .inicio h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
+.marca-nome { font-size: 1.3rem; }
+.inicio h1 { letter-spacing: -0.01em; }
+.preco-valor { font-weight: 400; letter-spacing: -0.02em; }

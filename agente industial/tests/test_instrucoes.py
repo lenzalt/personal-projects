@@ -22,7 +22,7 @@ def test_cadastro_entra_entre_instrucoes_e_glossario():
     from calculos.cadastro import carregar_oficina
 
     texto = montar_instrucoes(carregar_oficina("exemplo"))
-    assert (texto.index("Você é a Dust AI") < texto.index("Cadastro da oficina")
+    assert (texto.index("Você é a Dust AI") < texto.index("Cadastro da empresa")
             < texto.index("Glossário de usinagem"))
 
 

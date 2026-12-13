@@ -33,11 +33,19 @@ Open **http://127.0.0.1:8000** in the browser. To stop it, press `Ctrl + C` in t
 
 **Warning:** on Gemini's free plan, Google uses the conversations to improve its products. I only use test data, never a real customer's quote.
 
-After changing `.env`, stop the server and start it again.
+After changing `.env` or a `.py` file, stop the server (`Ctrl + C`) and start it again: it doesn't restart on its own. Changes to the instructions, the glossary and the shop settings apply on the next message.
 
 ## Checking test conversations
 
 With `REGISTRAR_CONVERSAS=sim` in `.env`, every question and answer is saved in `registros/conversas.txt` (only on my computer; this folder doesn't go to GitHub). I use it to check why Dust AI answered something in a certain way. With real customers, privacy (Brazil's LGPD law) has to come first before turning it on.
+
+**AI exam (`prova_ia.py`):** 21 fixed test questions from both screens, graded by the code, with a score at the end ("Nota: 19 de 21") and the list of what the AI got wrong, with its answer. I run it after changing an instruction, the glossary, a table or the Gemini model, to see if the AI got worse at something it used to do right: `.venv\Scripts\python prova_ia.py` (the server doesn't need to be running).
+
+- The right answer comes from the calculator itself, with the question's data: the AI passes if it called the right tool with the right data and wrote the number the calculator gave.
+- In every answer: no promising that the shop makes something ("fazemos"), no saying it sends or forwards anything, at most 150 words and 3 questions. On the customer screen, no price at all.
+- It always uses the example shop (fictitious values), saves nothing, and stops if Gemini's free quota runs out.
+- A run takes 5 to 10 minutes and uses about 50 requests from Gemini's free daily quota. When the main model is out of quota or overloaded, the backup one answers (as in the chat), that question is marked "(modelo reserva)", and the exam waits for the main model to come back before the next one.
+- The AI doesn't answer the same way every time: a mistake that shows up only once may be bad luck; the ones that repeat are what matter.
 
 **Saved conversations:** every conversation is saved in the browser (list on the left; on the phone, the menu button at the top), so you can open an old quote again, with the price and the calculation, and keep going. They stay only in that browser (client and team lists are separate) and photos and PDFs are not saved, only their names.
 
@@ -45,16 +53,16 @@ With `REGISTRAR_CONVERSAS=sim` in `.env`, every question and answer is saved in 
 
 Each shop's values (hourly rate of each machine, price per kg of each material, taxes, margin and material loss) are in `oficinas/<name>.toml`. By default Dust AI uses the one saved on the Empresa screen, or the example if nothing was saved; `OFICINA=<name>` in `.env` forces another file (with `OFICINA=exemplo` the Empresa screen can't save, and says so). The file `oficinas/exemplo.toml` has **fictitious values**, only for testing and demos, and every calculation made with it says so.
 
-**"Empresa" screen** (http://127.0.0.1:8000/empresa, button "Empresa" on the team screen; the old /oficina address still works): the shop owner changes the hourly rates, prices per kg, taxes, margin, loss and proposal validity, adds or removes machines, and clicks "Salvar". The next quote already uses the new values. It saves to `oficinas/minha_oficina.toml`, which doesn't go to GitHub (real prices), and the example file stays the same. Without `OFICINA` in `.env`, Dust AI uses `minha_oficina` if it exists, otherwise the example. Delete `minha_oficina.toml` to go back to the example. No password yet, same as the team screen.
+**"Empresa" screen** (http://127.0.0.1:8000/empresa, button "Empresa" on the team screen; the old /oficina address still works): the shop owner changes the hourly rates, prices per kg, taxes, margin, loss and proposal validity, adds or removes machines, and clicks "Salvar". The next quote already uses the new values. It saves to `oficinas/minha_oficina.toml`, which doesn't go to GitHub (real prices), and the example file stays the same. Without `OFICINA` in `.env`, Dust AI uses `minha_oficina` if it exists, otherwise the example. Delete `minha_oficina.toml` to go back to the example. It asks for the team password (see below).
 
 The AI never sees the prices: it chooses the machine and the material by name (e.g. `torno_cnc`, `aco_1045`) and fills in dimensions, quantity and times. The code looks up the values and does the math. The calculation (and the weight) appears in a separate block on the screen, written by the calculator, without the AI retyping any number.
 
-**Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. In the same way, every price in an answer has to come from the calculator or from the person. If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again.
+**Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. In the same way, every price and every weight in an answer has to come from the calculator or from the person (a weight may be rounded: 5,947 kg can be written as 5,95 or 6 kg, but not as 5,90). If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again. In the answer to a new photo or drawing, weights aren't checked, because a weight read from the drawing isn't in the calculator.
 
 ## Two screens: customer and shop team
 
 - http://127.0.0.1:8000 : **customer**. The AI answers and calculates weight, but doesn't have the quote tool: it never gives a price or asks for machine times, even if the person says they work at the shop.
-- http://127.0.0.1:8000/equipe : **shop team**. Full calculator. No password yet: it needs a login before going online for real customers.
+- http://127.0.0.1:8000/equipe : **shop team**. Full calculator. Asks for the team password, `SENHA_EQUIPE` in `.env` (without it the team screens stay closed). The login lasts 30 days in that browser; "Sair" logs out, and changing the password logs everyone out. The proposal pages also need it.
 
 If Google fails or takes more than 25 s, Dust AI switches to the backup model on its own (and gives the backup a second try).
 
@@ -107,6 +115,7 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 | `calculos/` | Calculator: material weight (`peso.py`, `materiais.py`), quote with step-by-step calculation (`orcamento.py`) and reading the shop settings (`cadastro.py`). |
 | `propostas.py` | Approved proposals: saves them with a number and builds the proposal page (`static/proposta.css`). |
 | `oficinas/` | Settings for each shop (`exemplo.toml`: fictitious values; `minha_oficina.toml`: saved by the Empresa screen, not on GitHub). |
+| `prova_ia.py` | AI exam: fixed test questions graded by the code (see "Checking test conversations"). |
 | `tests/` | Automated tests (calculator, tools, instructions and screens): `.venv\Scripts\python -m pytest` |
 | `static/` | The screens: chat (`index.html`, `estilo.css`, `chat.js`) and shop settings (`oficina.html`, `oficina.css`, `oficina.js`). Visual identity: `poeira.js` (dust in a light beam on the empty screen) and `marca.js` (the tab icon; the logo itself is plain text, and the old logo ideas are kept behind `?logo=desfazendo`, `graos`, `simbolo` and `grande`). Design explorations and rejected directions are kept in `static/direcoes/`. |
 | `instrucoes_sistema.md` | Rules for both screens: what never to invent, how to talk, size and format of the answers. |
@@ -130,4 +139,4 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 11. Bigger knowledge base / RAG (old quotes, similar jobs)
 12. WhatsApp
 13. Paid AI for use with real data (`MOTOR_IA=claude`)
-14. ~~Shop settings screen~~ (no login yet)
+14. ~~Shop settings screen~~ (with the team password)

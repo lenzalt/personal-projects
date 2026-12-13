@@ -38,7 +38,12 @@ if (tela === "equipe") {
   linkEmpresa.className = "botao-fantasma";
   linkEmpresa.textContent = "Empresa";
   linkEmpresa.title = "Valores da empresa: hora das máquinas, preço do kg, margem";
-  document.querySelector(".topo-acoes").append(linkEmpresa);
+  const linkSair = document.createElement("a");
+  linkSair.href = "/sair";
+  linkSair.className = "botao-fantasma";
+  linkSair.textContent = "Sair";
+  linkSair.title = "Sair da tela da equipe neste navegador";
+  document.querySelector(".topo-acoes").append(linkEmpresa, linkSair);
   document.querySelector(".marca").href = "/equipe";
 
   // Cadastro ainda com valores de exemplo: os preços sairiam errados. Avisa antes da primeira mensagem.
@@ -327,6 +332,7 @@ function adicionarAprovacao(balao, orcamento) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ item: orcamento, ...campos }),
         });
+        if (resposta.status === 401) return entrarDeNovo();
         if (resposta.status === 422) {
           gerar.disabled = false;
           dica.textContent = "Algum campo está vazio ou grande demais. Confira cliente, prazo e pagamento e clique em \"Gerar proposta\" de novo.";
@@ -494,6 +500,11 @@ function mostrarResposta(balao, dados) {
   if (dados.conferencia) adicionarConferencia(balao, dados.conferencia);
 }
 
+// A sessão da equipe vale 30 dias; se acabou no meio do uso, volta para a senha e depois para cá
+function entrarDeNovo() {
+  location.href = "/entrar?volta=/equipe";
+}
+
 async function enviar(texto, anexos) {
   esperando = true;
   botaoEnviar.disabled = true;
@@ -511,6 +522,7 @@ async function enviar(texto, anexos) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ historico, tela }),
     });
+    if (resposta.status === 401) return entrarDeNovo();
     if (resposta.status === 422 && anexos.length) {
       throw new Error("Não consegui aceitar o arquivo. Mande foto (JPG, PNG) ou PDF de até 5 MB, no máximo 3 por conversa.");
     }

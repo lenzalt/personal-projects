@@ -143,7 +143,11 @@ class EntradaConferencia(Bruto):
 
 
 class EntradaBarra(BaseModel):
-    material: str = Field(description="Chave do material no cadastro (ex.: aco_1045).")
+    # A tabela de barras tem materiais que o cadastro não tem (ex.: inox 303): sem isso a IA trocava por um parecido.
+    material: str = Field(description=(
+        "Chave do material na tabela de barras, que vale mesmo para material fora do cadastro. Use a do "
+        "material que a pessoa disse, sem trocar por um parecido. Opções: "
+        + ", ".join(sorted({*barras.SOBREMETAL_DIAMETRO_MM, *barras.SOBREMETAL_TREFILADO_MM})) + "."))
     diametro_pronto_mm: float = Field(gt=0, description="Maior diâmetro da peça PRONTA, dito pela pessoa.")
     comprimento_pronto_mm: float | None = Field(default=None, gt=0, description=(
         "Comprimento da peça PRONTA, se a pessoa disse."))
@@ -251,6 +255,23 @@ def reais_sem_fonte(texto_da_ia: str, fontes: str) -> list[str]:
             if not any(abs(v - n) < 0.005 for v in _numeros_no_texto(escrito) for n in permitidos)]
 
 
+# Peso escrito no texto: "5,95 kg", "6 quilos". "R$ 32/kg" é preço: a barra separa o número do kg.
+PESO = re.compile(r"(\d[\d.,]*\d|\d)\s*(?:kg|quilos?)\b", re.IGNORECASE)
+
+
+def pesos_sem_fonte(texto_da_ia: str, fontes: str) -> list[str]:
+    """Pesos que a IA escreveu e que não estão nas fontes (contas da calculadora e falas da pessoa).
+    Arredondar vale: com 5,947 kg na conta, "5,95 kg" e "6 kg" passam, "5,90 kg" não."""
+    permitidos = _numeros_no_texto(" ".join(PESO.findall(fontes)))
+    sem_fonte = []
+    for escrito in PESO.findall(texto_da_ia):
+        decimais = re.search(r"[.,](\d+)$", escrito)
+        folga = 0.5 / 10 ** len(decimais.group(1)) if decimais else 0.5  # meia unidade da última casa
+        if not any(abs(v - p) <= folga + 1e-9 for v in _numeros_no_texto(escrito) for p in permitidos):
+            sem_fonte.append(escrito)
+    return sem_fonte
+
+
 def _conferir_valores_ditos(entrada: EntradaOrcamento, falas_da_pessoa: str) -> None:
     """Trava contra valor inventado: todo valor que substitui o cadastro (hora da máquina, preço
     do kg, perda, impostos, margem) e todo serviço de fora (frete, tratamento...) precisa estar no
@@ -283,6 +304,23 @@ def _so_disse_ferro(falas_da_pessoa: str) -> bool:
     """"Ferro" sozinho pode ser aço carbono ou ferro fundido (pesos diferentes): precisa perguntar."""
     return (bool(re.search(r"\bferro\b", falas_da_pessoa, re.IGNORECASE))
             and not re.search(r"\ba[çc]o\b|fundido|nodular|cinzento", falas_da_pessoa, re.IGNORECASE))
+
+
+# Como a pessoa diz o tipo do inox; os apelidos vêm do glossário ("inox alimentício" = 304, "inox naval" = 316).
+# shortcut: uma medida igual ao tipo (ex.: chapa de 304 mm) conta como tipo dito, troque se isso acontecer de verdade.
+COMO_DIZ_O_INOX = {"304": r"\b304(?!\d)|aliment[íi]ci", "316": r"\b316(?!\d)|naval"}
+
+
+def _inox_que_a_pessoa_nao_disse(entrada: BaseModel, falas_da_pessoa: str) -> str | None:
+    """O inox que a IA escolheu sem a pessoa dizer o tipo (ex.: inox_304 quando ela disse só "inox")."""
+    materiais = [getattr(entrada, "material", None) or ""] + [m.material for m in getattr(entrada, "materiais", [])]
+    for material in materiais:
+        tipos = re.findall(r"\d+", material)
+        disse = tipos and all(re.search(COMO_DIZ_O_INOX.get(t, rf"\b{t}(?!\d)"), falas_da_pessoa, re.IGNORECASE)
+                              for t in tipos)
+        if "inox" in material.lower() and not disse:
+            return material
+    return None
 
 
 def _descrever_bruto(bruto: Bruto, material: MaterialCadastro) -> str:
@@ -694,6 +732,10 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
         if falas_da_pessoa is not None and _so_disse_ferro(falas_da_pessoa):
             raise ValueError("A pessoa disse só \"ferro\". Não calcule: pergunte se é aço carbono "
                              "(ex.: 1020) ou ferro fundido, porque o peso muda.")
+        if falas_da_pessoa is not None and (inox := _inox_que_a_pessoa_nao_disse(entrada, falas_da_pessoa)):
+            raise ValueError(f"Você usou {inox!r}, mas a pessoa não disse esse tipo de inox. Use o que ela disse, "
+                             "sem trocar por um parecido. Se ela disse só \"inox\", pergunte qual (304, 316, 303, "
+                             "420...) antes de calcular: o peso, a barra e o preço mudam.")
         if falas_da_pessoa is not None and isinstance(entrada, EntradaOrcamento):
             _conferir_valores_ditos(entrada, falas_da_pessoa)
         return ferramenta.funcao(entrada, oficina)

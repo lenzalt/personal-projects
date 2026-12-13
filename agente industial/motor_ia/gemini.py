@@ -30,7 +30,8 @@ from google.genai import errors, types
 from calculos.cadastro import carregar_oficina, nome_oficina_ativa
 
 from .base import Mensagem, MotorIA, RespostaMotor, Tela
-from .ferramentas import FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, reais_sem_fonte
+from .ferramentas import (FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, pesos_sem_fonte,
+                          reais_sem_fonte)
 from .instrucoes import montar_instrucoes
 
 MODELO_PADRAO = "gemini-3.5-flash"  # acerta mais que o lite e, com "pensar pouco", costuma responder mais rápido
@@ -157,7 +158,7 @@ class MotorGemini(MotorIA):
         # Para a calculadora conferir que nenhum valor foi inventado pela IA.
         falas_da_pessoa = "\n".join(m.texto for m in historico if m.papel == "usuario")
 
-        # Valores em R$ que a resposta pode ter: os ditos pela pessoa e os das contas da
+        # Valores em R$ e pesos que a resposta pode ter: os ditos pela pessoa e os das contas da
         # calculadora (as de mensagens anteriores vêm no histórico, depois da MARCA_MEMORIA).
         memorias_anteriores = "\n".join(
             "\n".join(m.texto.split(MARCA_MEMORIA)[1:]) for m in historico if m.papel == "assistente")
@@ -184,15 +185,18 @@ class MotorGemini(MotorIA):
                     texto = (resposta.text or "").strip()
                     if not texto:
                         texto = "Não recebi resposta do Gemini. Tente reformular a pergunta."
-                    # Trava: nenhum valor em R$ pode sair sem ter vindo da calculadora ou da pessoa.
-                    inventados = reais_sem_fonte(texto, "\n".join([falas_da_pessoa, memorias_anteriores, *calculos]))
+                    # Trava: nenhum valor em R$ nem peso pode sair sem ter vindo da calculadora ou da pessoa.
+                    fontes = "\n".join([falas_da_pessoa, memorias_anteriores, *calculos])
+                    inventados = [f"R$ {v}" for v in reais_sem_fonte(texto, fontes)]
+                    if not historico[-1].anexos:  # na resposta a um arquivo, o peso pode ter sido lido no desenho
+                        inventados += [f"{p} kg" for p in pesos_sem_fonte(texto, fontes)]
                     if inventados and not ja_avisou:  # uma chance de refazer usando a calculadora
                         ja_avisou = True
                         conversa.append(resposta.candidates[0].content)
                         conversa.append(types.Content(role="user", parts=[types.Part(text=(
-                            "[Aviso do sistema, não da pessoa] Sua resposta tem valores em R$ que não vieram "
+                            "[Aviso do sistema, não da pessoa] Sua resposta tem valores que não vieram "
                             f"da calculadora: {', '.join(inventados)}. Refaça a resposta: use a ferramenta "
-                            "para calcular ou não escreva valores."))]))
+                            "para calcular ou não escreva esses valores."))]))
                         continue
                     if inventados:
                         print(f"[Dust AI] Valores inventados bloqueados: {inventados}")

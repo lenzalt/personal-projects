@@ -184,12 +184,48 @@ def test_trava_pega_preco_inventado_pela_ia():
     assert reais_sem_fonte("Sem valores aqui.", "") == []
 
 
+def test_trava_pega_peso_feito_de_cabeca():
+    from motor_ia.ferramentas import pesos_sem_fonte
+    # Caso real (07/12): a calculadora daria 5,947 kg e 23,788 kg; a IA escreveu 5,90 e 23,60 de cabeça.
+    memoria = "Peso: 5,947 kg por peça × 4 pç = 23,788 kg"
+    assert pesos_sem_fonte("Cada flange pesa 5,90 kg (total de 23,60 kg).", memoria) == ["5,90", "23,60"]
+    assert pesos_sem_fonte("Pesa 5,95 kg (uns 6 kg, ou 5,9 kg); 23,79 kg no total.", memoria) == []
+    assert pesos_sem_fonte("O inox fica R$ 32,00/kg.", "") == []  # preço do kg não é peso
+    assert pesos_sem_fonte("Uns 2 quilos, como você disse.", "a peça tem 2 kg") == []
+
+
 def test_so_ferro_pede_para_confirmar_o_material():
     peso = {"material": "aco_1020", "forma": "barra_redonda", "diametro_mm": 60, "comprimento_mm": 200}
     r = executar("calcular_peso", peso, OFICINA, falas_da_pessoa="peso de um tarugo de ferro Ø60 x 200")
     assert "ferro fundido" in r.para_ia["erro"]
     respondeu = "peso de um tarugo de ferro Ø60 x 200\naço 1020"
     assert "erro" not in executar("calcular_peso", peso, OFICINA, falas_da_pessoa=respondeu).para_ia
+
+
+def test_inox_sem_o_tipo_pede_para_confirmar():
+    # Erro real da prova (12/12/2026): a pessoa disse só "inox" e a IA pesou como 304.
+    chapa = {"material": "inox_304", "forma": "chapa_ou_bloco", "largura_mm": 300, "espessura_mm": 6,
+             "comprimento_mm": 200}
+    pergunta = "Quanto pesa uma chapa de inox de 300 x 200 x 6 mm?"
+    assert "pergunte qual" in executar("calcular_peso", chapa, OFICINA, falas_da_pessoa=pergunta).para_ia["erro"]
+    livre = {**chapa, "material": "Inox", "densidade_parecida": "inox_304"}  # nem com um nome sem o tipo
+    assert "pergunte qual" in executar("calcular_peso", livre, OFICINA, falas_da_pessoa=pergunta).para_ia["erro"]
+    for disse in (pergunta + "\n304", "chapa de inox alimentício de 300 x 200 x 6"):
+        assert "erro" not in executar("calcular_peso", chapa, OFICINA, falas_da_pessoa=disse).para_ia
+    # A troca do 303 pelo 304 também é barrada; a tolerância não depende do material e passa.
+    pino = "Vou fazer um pino de inox 303 com Ø20 pronto. De que barra ele sai?"
+    trocou = executar("sugerir_barra", {"material": "inox_304", "diametro_pronto_mm": 20}, OFICINA, falas_da_pessoa=pino)
+    assert "inox_304" in trocou.para_ia["erro"]
+    assert "erro" not in executar("sugerir_barra", {"material": "inox_303", "diametro_pronto_mm": 20}, OFICINA,
+                                  falas_da_pessoa=pino).para_ia
+    assert "erro" not in executar("tolerancia_iso", {"classe": "h7", "diametro_mm": 25}, OFICINA,
+                                  falas_da_pessoa="eixo de inox Ø25 h7").para_ia
+
+
+def test_a_ferramenta_de_barra_mostra_os_materiais_da_tabela():
+    # O 303 está na tabela de barras e não no cadastro: a IA precisa ver que ele existe.
+    barra = next(f for f in FERRAMENTAS if f.nome == "sugerir_barra")
+    assert "inox_303" in json.dumps(esquema_simples(barra.entrada))
 
 
 def test_conferir_pedido_lista_o_que_falta():

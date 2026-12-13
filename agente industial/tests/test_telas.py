@@ -152,6 +152,23 @@ def test_resposta_que_cita_medidas_passa_direto():
     assert len(pedidos) == 1
 
 
+def test_peso_feito_de_cabeca_recebe_aviso():
+    import base64
+
+    from motor_ia.base import Anexo, Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Cada flange pesa 5,90 kg.", "Qual é a espessura da chapa?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="Quanto pesa uma flange de inox 304?")], "cliente")
+    assert resposta.texto == "Qual é a espessura da chapa?"
+    assert "5,90 kg" in pedidos[1][-1].parts[0].text
+
+    # Na resposta a um arquivo, o peso pode ter sido lido no desenho: a trava do peso não age.
+    desenho = Anexo(nome="d.png", tipo="image/png", dados=base64.b64encode(b"png").decode())
+    motor, pedidos = _motor_com_respostas(["Li um eixo Ø50 x 300 mm, peso 4,6 kg. Confere?"])
+    motor.responder([Mensagem(papel="usuario", texto="oi", anexos=[desenho])], "cliente")
+    assert len(pedidos) == 1
+
+
 def test_depois_de_uma_falha_vai_direto_ao_reserva():
     motor = _motor([503])
     motor._gerar([], None)

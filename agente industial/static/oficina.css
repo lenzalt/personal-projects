@@ -152,3 +152,11 @@ input:user-invalid { border: 2px solid var(--erro); }
   .lista li > input { flex-basis: 100%; }
   .lista .valor { flex: 1; }
 }
+
+/* página de entrar (entrar.html): o mesmo visual, numa coluna estreita */
+.entrar main { max-width: 420px; padding-top: 12vh; }
+.entrar form { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.entrar .nota { margin-top: 24px; }
+.entrar .nota a { color: var(--texto); }
+.topo-links { display: flex; gap: 8px; }
+#situacao a { color: inherit; }

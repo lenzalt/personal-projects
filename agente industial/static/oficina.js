@@ -155,6 +155,11 @@ formulario.addEventListener("submit", async (evento) => {
       body: JSON.stringify(oficina),
     });
     const dados = await resposta.json().catch(() => null);
+    if (resposta.status === 401) {  // não recarrega a página: os valores digitados ficam na tela
+      situacao.innerHTML = 'A sessão da equipe acabou. <a href="/entrar?volta=/empresa" target="_blank">Entre de novo</a> (abre outra aba) e clique em "Salvar".';
+      situacao.className = "erro";
+      return;
+    }
     if (!resposta.ok) {
       situacao.textContent = mensagemDeErro(dados);
       situacao.className = "erro";

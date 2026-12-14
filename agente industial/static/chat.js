@@ -45,6 +45,7 @@ if (tela === "equipe") {
   linkSair.title = "Sair da tela da equipe neste navegador";
   document.querySelector(".topo-acoes").append(linkEmpresa, linkSair);
   document.querySelector(".marca").href = "/equipe";
+  mostrarTrocaDeTela();  // já aqui, sem esperar o servidor: a tela da equipe só abre com a senha
 
   // Cadastro ainda com valores de exemplo: os preços sairiam errados. Avisa antes da primeira mensagem.
   fetch("/api/oficina").then((r) => r.ok ? r.json() : null).then((dados) => {
@@ -54,6 +55,24 @@ if (tela === "equipe") {
     aviso.innerHTML = 'Os preços ainda são de exemplo. Antes de orçar, cadastre a hora das máquinas, o preço do material e a margem da sua empresa. <a href="/empresa">Cadastrar minha empresa</a>';
     document.getElementById("titulo-inicio").after(aviso);
   }).catch(() => {});  // sem resposta do servidor: o chat funciona igual, só sem o aviso
+}
+
+// Troca entre a tela do cliente e a da equipe. Só para quem entrou com a senha da equipe:
+// a tela do cliente vai ficar aberta para os clientes da oficina, e eles não veem a troca.
+function mostrarTrocaDeTela() {
+  const troca = document.createElement("nav");
+  troca.className = "troca-tela";
+  troca.setAttribute("aria-label", "Trocar de tela");
+  for (const [nome, endereco] of [["Cliente", "/"], ["Equipe", "/equipe"]]) {
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.textContent = nome;
+    if (nome.toLowerCase() === tela) link.setAttribute("aria-current", "page");
+    troca.append(link);
+  }
+  document.querySelector(".marca-sub").remove();  // a troca já mostra em qual tela está
+  document.querySelector(".marca").after(troca);
+  document.body.classList.add("com-troca");
 }
 
 // Tela vazia (poeira, caixa no meio) ou conversa (caixa embaixo): o CSS e a poeira leem isto
@@ -133,6 +152,7 @@ fetch("/api/status")
     seloMotor.textContent = texto;
     seloMotor.title = dica;
     seloMotor.hidden = false;
+    if (dados.equipe && tela === "cliente") mostrarTrocaDeTela();
   })
   .catch(() => {});
 
@@ -500,7 +520,7 @@ function mostrarResposta(balao, dados) {
   if (dados.conferencia) adicionarConferencia(balao, dados.conferencia);
 }
 
-// A sessão da equipe vale 30 dias; se acabou no meio do uso, volta para a senha e depois para cá
+// A sessão da equipe vale 7 dias; se acabou no meio do uso, volta para a senha e depois para cá
 function entrarDeNovo() {
   location.href = "/entrar?volta=/equipe";
 }

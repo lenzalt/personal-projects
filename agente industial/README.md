@@ -24,6 +24,8 @@ Every time:
 
 Open **http://127.0.0.1:8000** in the browser. To stop it, press `Ctrl + C` in the terminal.
 
+**Shortcut:** double-click `abrir_dust.bat` (my desktop has a "Dust AI" shortcut to it). It starts the server and opens the team screen in the browser (asking for the password when the 7-day login is over); if Dust is already running, it only opens the browser. Closing its black window stops the server.
+
 ## Choosing the AI engine (`.env` file)
 
 | `MOTOR_IA=` | What it is | Cost |
@@ -33,7 +35,7 @@ Open **http://127.0.0.1:8000** in the browser. To stop it, press `Ctrl + C` in t
 
 **Warning:** on Gemini's free plan, Google uses the conversations to improve its products. I only use test data, never a real customer's quote.
 
-After changing `.env` or a `.py` file, stop the server (`Ctrl + C`) and start it again: it doesn't restart on its own. Changes to the instructions, the glossary and the shop settings apply on the next message.
+After changing `.env` or a `.py` file, stop the server (`Ctrl + C`, or close the shortcut's window) and start it again: it doesn't restart on its own. Changes to the instructions, the glossary and the shop settings apply on the next message.
 
 ## Checking test conversations
 
@@ -62,7 +64,9 @@ The AI never sees the prices: it chooses the machine and the material by name (e
 ## Two screens: customer and shop team
 
 - http://127.0.0.1:8000 : **customer**. The AI answers and calculates weight, but doesn't have the quote tool: it never gives a price or asks for machine times, even if the person says they work at the shop.
-- http://127.0.0.1:8000/equipe : **shop team**. Full calculator. Asks for the team password, `SENHA_EQUIPE` in `.env` (without it the team screens stay closed). The login lasts 30 days in that browser; "Sair" logs out, and changing the password logs everyone out. The proposal pages also need it.
+- http://127.0.0.1:8000/equipe : **shop team**. Full calculator. Asks for the team password, `SENHA_EQUIPE` in `.env` (without it the team screens stay closed). The login lasts 7 days in that browser, counted from when the password was typed (not from the last use), so even daily users type it once a week; "Sair" logs out, and changing the password logs everyone out. The proposal pages also need it.
+
+Whoever is logged in as the team sees a **"Cliente | Equipe"** switch at the top of both screens, to jump between them. Customers never see it (`/api/status` tells the page whether the browser has the team login).
 
 If Google fails or takes more than 25 s, Dust AI switches to the backup model on its own (and gives the backup a second try).
 
@@ -106,6 +110,7 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 | File / folder | What it does |
 |---|---|
 | `app.py` | Server: sends the screen and receives messages at `/api/chat`. |
+| `abrir_dust.bat` | Double-click: starts the server and opens the team screen in the browser. |
 | `motor_ia/base.py` | The "plug": the rules every AI engine follows. |
 | `motor_ia/simulado.py` | Simple rules engine; never gives a price. |
 | `motor_ia/gemini.py` | Google Gemini engine (free plan). |

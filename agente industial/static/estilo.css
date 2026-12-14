@@ -130,6 +130,24 @@ button { cursor: pointer; }
   white-space: nowrap;
 }
 .botao-fantasma:hover, .botao-link:hover { color: var(--texto); background: var(--superficie); }
+/* Troca entre a tela do cliente e a da equipe: só para quem entrou com a senha (chat.js) */
+.troca-tela { display: flex; flex: none; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linha); }
+.troca-tela a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.troca-tela a:hover { color: var(--texto); }
+.troca-tela a[aria-current="page"] {
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linha-forte);
+}
 .botao-icone {
   display: grid;
   place-items: center;
@@ -510,7 +528,8 @@ button { cursor: pointer; }
 }
 @media (max-width: 400px) {
   .topo .botao-fantasma { padding: 0 8px; }  /* cabe o menu, o nome, "Equipe" e os dois botões */
-  .tela-equipe .selo-motor { display: none; } /* o aviso do Gemini continua na caixa de anexos */
+  .tela-equipe .selo-motor, .com-troca .selo-motor { display: none; } /* o aviso do Gemini continua na caixa de anexos */
+  .troca-tela a { padding: 0 10px; }
 }
 
 /* ---- Movimento: entra com calma, 0,6 s ou mais ---- */

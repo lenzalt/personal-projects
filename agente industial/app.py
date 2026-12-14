@@ -191,9 +191,9 @@ def salvar_cadastro(oficina: Oficina) -> dict:
 
 
 @app.get("/api/status")
-def status() -> dict:
-    """A tela usa isto para mostrar qual motor está ligado."""
-    return {"motor": motor.nome}
+def status(request: Request) -> dict:
+    """A tela usa isto para mostrar qual motor está ligado e, só para a equipe, a troca de tela."""
+    return {"motor": motor.nome, "equipe": logado(request)}
 
 
 # Arquivos da tela (CSS, JavaScript) e a página inicial
@@ -242,7 +242,10 @@ async def entrar(request: Request):
     volta = para_onde_voltar(campos.get("volta", [""])[0])
     if SENHA_EQUIPE and hmac.compare_digest(senha.encode(), SENHA_EQUIPE.encode()):
         resposta = RedirectResponse(volta, status_code=303)
-        resposta.set_cookie(COOKIE_EQUIPE, FICHA_EQUIPE, max_age=30 * 24 * 3600, httponly=True,
+        # 7 dias contados da senha, não do último uso: quem usa todo dia digita a senha uma vez por semana.
+        # shortcut: quem apaga o login é o navegador (a ficha é sempre a mesma); antes de pôr na internet,
+        # guardar a data do login na ficha e conferir no servidor.
+        resposta.set_cookie(COOKIE_EQUIPE, FICHA_EQUIPE, max_age=7 * 24 * 3600, httponly=True,
                             samesite="lax", secure=request.url.scheme == "https")
         return resposta
     # shortcut: errar custa 1 s por tentativa; antes de pôr na internet, limitar tentativas por IP

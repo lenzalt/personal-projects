@@ -112,6 +112,31 @@ def test_equipe_que_pergunta_sem_conferir_recebe_aviso_uma_vez():
     assert len(pedidos) == 2  # avisa uma vez só, depois deixa passar
 
 
+def test_fazemos_e_perguntas_demais_pedem_para_refazer_uma_vez():
+    # Erros reais da prova (13/12/2026): "Fabricamos..." e 4 perguntas de uma vez.
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["Fabricamos. Qual o módulo? Quantos dentes? Qual a largura? Tem desenho?",
+                                           "É um pedido comum. Tem o desenho?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="Vocês fazem engrenagem em 4140?")], "cliente")
+    assert resposta.texto == "É um pedido comum. Tem o desenho?"
+    aviso = pedidos[1][-1].parts[0].text
+    assert '"Fabricamos"' in aviso and "4 perguntas" in aviso
+
+
+def test_tolerancia_de_cabeca_pede_a_calculadora():
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas(["É prensado.", "É prensado."])
+    motor.responder([Mensagem(papel="usuario", texto="Furo Ø40 H7 com eixo p6: fica com folga ou prensado?")],
+                    "equipe")
+    assert "tolerancia_iso" in pedidos[1][-1].parts[0].text
+    assert len(pedidos) == 2  # avisa uma vez só
+    motor, pedidos = _motor_com_respostas(["Use o aço H13."])  # nome de aço não é tolerância
+    motor.responder([Mensagem(papel="usuario", texto="Qual aço uso numa matriz, H13 ou P20?")], "cliente")
+    assert len(pedidos) == 1
+
+
 def test_cliente_nao_recebe_o_aviso_de_calculadora():
     from motor_ia.base import Mensagem
 

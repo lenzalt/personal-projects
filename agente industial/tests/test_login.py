@@ -17,6 +17,12 @@ def test_so_entra_com_a_ficha_certa(monkeypatch):
     assert not app.logado(_pedido("ç"))  # cookie estranho não derruba o servidor
 
 
+def test_so_a_equipe_ve_a_troca_de_tela(monkeypatch):
+    monkeypatch.setattr(app, "FICHA_EQUIPE", "abc123")
+    assert app.status(_pedido("abc123"))["equipe"]
+    assert not app.status(_pedido(None))["equipe"]  # o cliente não vê a troca
+
+
 def test_sem_senha_no_env_ninguem_entra(monkeypatch):
     monkeypatch.setattr(app, "FICHA_EQUIPE", "")
     assert not app.logado(_pedido(""))

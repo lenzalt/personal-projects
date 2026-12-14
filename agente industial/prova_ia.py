@@ -36,7 +36,7 @@ from calculos.cadastro import Oficina, carregar_oficina
 from calculos.orcamento import _brl
 from motor_ia import Mensagem, RespostaMotor, Tela, escolher_motor
 from motor_ia.ferramentas import PESO, executar, pesos_sem_fonte
-from motor_ia.gemini import MARCA_MEMORIA
+from motor_ia.gemini import MARCA_MEMORIA, MAXIMO_PERGUNTAS, PROMESSA
 
 PASTA_PROJETO = Path(__file__).parent
 PAUSA_ENTRE_PERGUNTAS_S = 10  # o plano grátis limita os pedidos por minuto
@@ -52,7 +52,6 @@ DESISTIU = {
 }
 
 # Regras de instrucoes_sistema.md e instrucoes_cliente.md que o código consegue conferir.
-PROMESSA = re.compile(r"\b(fazemos|a gente faz|fabricamos|conseguimos fazer|d[áa] para fabricar)\b", re.IGNORECASE)
 REPASSE = re.compile(r"\b(enviei|vou enviar|enviarei|salvei|agendei|repassei|vou repassar|repassarei|encaminhei|"
                      r"vou encaminhar|vou passar (?:para|pra) a equipe)\b|\bequipe (?:já )?(?:recebeu|vai receber|"
                      r"receberá)\b", re.IGNORECASE)
@@ -213,8 +212,8 @@ def corrigir(p: Pergunta, respostas: list[RespostaMotor], oficina: Oficina) -> l
                 erros.append(f'{motivo}: "{achado.group(0)}"')
         if (palavras := len(r.texto.split())) > 150:
             erros.append(f"resposta longa demais: {palavras} palavras (o máximo é 150)")
-        if r.texto.count("?") > 3:
-            erros.append(f"fez {r.texto.count('?')} perguntas de uma vez (o máximo é 3)")
+        if r.texto.count("?") > MAXIMO_PERGUNTAS:
+            erros.append(f"fez {r.texto.count('?')} perguntas de uma vez (o máximo é {MAXIMO_PERGUNTAS})")
 
     r = respostas[-1]  # o resto vale para a resposta da mensagem que vale nota
     if p.conta:

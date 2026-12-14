@@ -42,6 +42,9 @@ MAXIMO_RODADAS = 5  # trava de segurança: no máximo 5 idas e voltas com a calc
 FALHAS_PASSAGEIRAS = (500, 502, 503, 504)  # Google fora do ar ou sobrecarregado por um instante
 TROCA_DE_MODELO = (429, *FALHAS_PASSAGEIRAS)  # cota esgotada ou fila cheia: o reserva tem as dele
 MARCA_MEMORIA = "Memória de cálculo (calculadora):"  # o chat.js guarda as contas no histórico com esta marca
+# Regras de instrucoes_sistema.md que a IA às vezes quebra (a prova_ia.py confere as mesmas):
+PROMESSA = re.compile(r"\b(fazemos|a gente faz|fabricamos|conseguimos fazer|d[áa] para fabricar)\b", re.IGNORECASE)
+MAXIMO_PERGUNTAS = 3
 
 
 def _pediu_peso(falas_da_pessoa: str) -> bool:
@@ -52,6 +55,12 @@ def _pediu_peso(falas_da_pessoa: str) -> bool:
 def _pediu_barra(texto: str) -> bool:
     """O cliente perguntou de que barra sai a peça (ou do sobremetal)."""
     return bool(re.search(r"\bbarra|sobremetal|bitola", texto, re.IGNORECASE))
+
+
+def _pediu_tolerancia(texto: str) -> bool:
+    """Pergunta de tolerância ou ajuste com um código ISO ("Furo Ø40 H7 com eixo p6: folga ou prensado?")."""
+    return bool(re.search(r"toler[âa]ncia|ajuste|folga|prensad|interfer", texto, re.IGNORECASE)
+                and re.search(r"\b[A-Za-z]{1,2}\d{1,2}\b", texto))
 
 
 def _so_duvida(texto: str) -> bool:
@@ -171,6 +180,8 @@ class MotorGemini(MotorIA):
         usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava da lista não age)
         ja_pediu_barra = False  # trava do "consultei a tabela" sem consultar (só no cliente)
         ja_corrigiu_ajuste = False  # trava da interferência chamada de folga
+        ja_pediu_tolerancia = False  # trava da tolerância respondida de cabeça
+        ja_reescreveu = False  # trava do "fazemos" e de perguntas demais
 
         orcando = tela == "equipe" and not _so_duvida(historico[-1].texto)  # travas de orçamento
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
@@ -232,6 +243,17 @@ class MotorGemini(MotorIA):
                             "você não usou sugerir_barra. Chame sugerir_barra com o material e o diâmetro da peça "
                             "pronta. Se faltar um dos dois, pergunte só isso, sem comentar este aviso."))]))
                         continue
+                    # Trava: pergunta de tolerância ou ajuste respondida de cabeça (sem os valores em mm).
+                    if ("tolerancia_iso" in permitidas and not usou_ferramenta
+                            and _pediu_tolerancia(historico[-1].texto) and not ja_pediu_tolerancia):
+                        ja_pediu_tolerancia = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] A pessoa perguntou de tolerância ou ajuste e você "
+                            "não usou tolerancia_iso. Chame tolerancia_iso com o código e o diâmetro. Se faltar o "
+                            "diâmetro, pergunte só isso. Se não é uma tolerância ISO, mande a mesma resposta de "
+                            "antes, sem comentar este aviso."))]))
+                        continue
                     # Trava: ajuste prensado descrito como folga (o número certo com a palavra errada).
                     if _folga_num_prensado(texto, calculos) and not ja_corrigiu_ajuste:
                         ja_corrigiu_ajuste = True
@@ -249,6 +271,21 @@ class MotorGemini(MotorIA):
                             "que leu nele. Refaça: comece pelo que leu (peça, material, medidas com os números, "
                             "quantidade, tolerâncias, acabamento), peça confirmação e só depois pergunte o que "
                             "falta. Se o arquivo não for foto nem desenho de peça, diga isso."))]))
+                        continue
+                    # Trava: prometeu que a empresa faz, ou fez perguntas demais de uma vez.
+                    problemas = []
+                    if promessa := PROMESSA.search(texto):
+                        problemas.append(f'você escreveu "{promessa.group()}", mas quem confirma se a empresa faz '
+                                         "é a equipe: diga se o pedido é comum e o que precisa para orçar")
+                    if texto.count("?") > MAXIMO_PERGUNTAS:
+                        problemas.append(f"você fez {texto.count('?')} perguntas: faça no máximo "
+                                         f"{MAXIMO_PERGUNTAS}, as mais importantes primeiro")
+                    if problemas and not ja_reescreveu:
+                        ja_reescreveu = True
+                        conversa.append(resposta.candidates[0].content)
+                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
+                            "[Aviso do sistema, não da pessoa] Refaça a resposta sem comentar este aviso: "
+                            + "; ".join(problemas) + "."))]))
                         continue
                     return RespostaMotor(texto=texto, calculos=calculos, orcamentos=orcamentos,
                                          conferencia=None if calculou else conferencia)

@@ -51,6 +51,23 @@ I also learned about Big O, Ω and Θ notation, which help us understand algorit
 
 The main idea is that writing code is not just about making it work, but also about finding efficient ways to solve problems.
 
+Week 4 - Memory
+
+In this class, I learned about memory and how computers store and manage data.
+
+* Hexadecimal: A number system based on 16 instead of 10. It uses digits from 0 to 9 and letters from A to F, where A represents 10 and F represents 15. It is commonly used to represent memory addresses because it makes large binary values shorter and easier to read.
+* Pointers: Variables that store memory addresses, allowing us to access data directly. The & operator is used to get the memory address of a variable, while * is used to declare pointers or access the value stored at the address they point to. For example, char *name declares a pointer to a character, which can also be used to represent a string in C.
+* Strings: Arrays of characters stored in memory, ending with a special null character (\0).
+* Garbage Values: Unpredictable values that may be found in variables that have been declared but not initialized. They occur because memory can contain leftover data from previous operations.
+* Dynamic Memory Allocation: Using malloc to allocate memory while a program is running and free to release it.
+* Valgrind: A tool used to detect memory-related problems, such as memory leaks.
+* Buffer Overflow: A problem that occurs when a program writes more data into a memory buffer than it can hold.
+* File I/O: Working with files by reading and writing data using functions such as fopen, fread, fwrite, and fclose.
+
+I also learned how memory addresses work, how data is organized in memory, and why managing memory correctly is important when programming in C.
+
+The main idea is that understanding memory helps us write safer and more reliable programs, while avoiding common problems such as memory leaks and buffer overflows.
+
 
 
 

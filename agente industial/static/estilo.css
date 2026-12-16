@@ -958,9 +958,13 @@ button { cursor: pointer; }
   height: 26px;
   margin: 0 -4px;
   border-radius: 50%;
+  /* o âmbar cheio chamava atenção demais (16/12, opção A): fundo âmbar bem fraquinho e o + em âmbar.
+     Guardadas: ?mais=cheio (o âmbar cheio do começo) */
+  background: #2a241c url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d2a35f' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>") center / 16px no-repeat;
+  background-color: color-mix(in oklch, var(--detalhe) 22%, #121417);
+}
+:root[data-lateral="claude"][data-mais="cheio"] .nova-conversa::before {
   background: var(--detalhe) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317191c' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>") center / 16px no-repeat;
-  /* o âmbar cheio brilhava demais (15/12): um bronze mais calmo, o mesmo âmbar com 20% do fundo; o + segue com 5:1 */
-  background-color: color-mix(in oklch, var(--detalhe) 80%, var(--fundo));
 }
 :root[data-lateral="claude"] .salva-abrir { color: var(--suave); }
 :root[data-lateral="claude"] .salva-abrir:hover,

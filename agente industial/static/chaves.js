@@ -7,6 +7,7 @@
                                    o "linha"; "antes" volta ao de antes. Comparação: /static/direcoes/troca.html
   ?lateral=chatgpt | bancada | antes   a coluna da esquerda (rodada 6, 15/12). Sem chave fica a escolhida,
                                        a "claude"; "antes" volta à de antes. Comparação: /static/direcoes/lateral.html
+  ?mais=cheio   o + da conversa nova com o âmbar cheio do começo (16/12 ficou o âmbar fraquinho)
   ?visual=hoje e ?letra=hoje voltam ao de hoje. A escolha fica lembrada neste navegador.
   Carrega no <head>, antes de desenhar a página: o chat, a página da empresa e a de entrar usam.
 */
@@ -26,6 +27,7 @@
     escolha("letra", ["placa", "documento", "ajuste"]);
     escolha("troca", ["linha", "seletor", "botao", "antes"]);
     escolha("lateral", ["chatgpt", "claude", "bancada", "antes"]);
+    escolha("mais", ["cheio"]);  // o + da conversa nova: sem chave, o âmbar fraquinho (16/12)
     // "antes": sem desenho novo, ficam as abas (ou a chave de ontem, com ?visual=) e a coluna de antes
     if (raiz.dataset.troca === "antes") delete raiz.dataset.troca;
     if (raiz.dataset.lateral === "antes") delete raiz.dataset.lateral;

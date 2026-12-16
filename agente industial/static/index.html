@@ -27,7 +27,10 @@
       } catch (erro) { /* navegador sem localStorage: fica o tom padrão */ }
     })();
   </script>
-  <script src="/static/chat.js" defer></script>
+  <script src="/static/chaves.js"></script>
+  <!-- blocking="render": a página só aparece depois do chat.js (lista, troca de tela e sugestões já no lugar,
+       e a chave Cliente | Equipe consegue deslizar de uma página para a outra) -->
+  <script src="/static/chat.js" defer blocking="render"></script>
   <script src="/static/poeira.js" defer></script>
   <script src="/static/marca.js" defer></script>
 </head>
@@ -35,9 +38,12 @@
   <!-- Identidade "Raio de luz": a poeira no raio de sol que entra pela janela do galpão (só na tela vazia) -->
   <canvas id="poeira" aria-hidden="true"></canvas>
 
-  <!-- Conversas salvas (chat.js): fixa à esquerda no computador; gaveta no celular -->
+  <!-- Conversas salvas (chat.js): fixa à esquerda no computador; gaveta no celular.
+       O nome Dust, a busca e o ícone de painel são da coluna nova (rodada 6, a "claude", ligada no chaves.js);
+       com ?lateral=antes eles somem e volta a coluna de antes -->
   <nav class="lateral" id="lateral" aria-label="Conversas salvas">
     <div class="lateral-topo">
+      <a class="lateral-marca" href="/" aria-label="Dust AI, início">Dust</a>
       <button type="button" class="nova-conversa" id="nova-conversa">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
           <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -46,13 +52,28 @@
         Nova conversa
       </button>
       <button type="button" class="botao-icone fechar-lateral" id="fechar-lateral" aria-label="Fechar a lista de conversas">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <svg class="icone-fechar" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <svg class="icone-painel" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M9.5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.8"/>
         </svg>
       </button>
     </div>
-    <div class="lista-conversas" id="lista-conversas"></div>
-    <p class="lateral-vazia" id="lateral-vazia">As conversas aparecem aqui depois da primeira pergunta.</p>
+    <label class="busca-conversas">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="so-leitor">Buscar nas conversas salvas</span>
+      <input type="search" id="busca-conversas" placeholder="Buscar conversas" autocomplete="off" enterkeyhint="search">
+    </label>
+    <div class="lateral-meio">
+      <section class="lateral-propostas" id="lateral-propostas" aria-labelledby="titulo-propostas" hidden></section>
+      <div class="lista-conversas" id="lista-conversas"></div>
+      <p class="lateral-vazia" id="lateral-vazia">As conversas aparecem aqui depois da primeira pergunta.</p>
+    </div>
     <p class="lateral-nota">Ficam salvas só neste navegador, sem as fotos e PDFs.</p>
   </nav>
   <button type="button" class="fundo-lateral" id="fundo-lateral" tabindex="-1" aria-hidden="true"></button>
@@ -60,8 +81,12 @@
   <header class="topo">
     <button type="button" class="botao-icone botao-conversas" id="botao-conversas"
             aria-controls="lateral" aria-expanded="false" aria-label="Conversas salvas" title="Conversas salvas">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <svg class="icone-menu" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <svg class="icone-painel" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9.5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.8"/>
       </svg>
     </button>
     <a class="marca" href="/" aria-label="Dust AI, início">

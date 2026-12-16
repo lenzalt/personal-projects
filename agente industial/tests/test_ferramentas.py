@@ -6,7 +6,7 @@ Rodar: .venv\\Scripts\\python -m pytest
 import json
 import re
 
-from calculos.cadastro import carregar_oficina
+from calculos.cadastro import MaterialCadastro, carregar_oficina
 from motor_ia.ferramentas import FERRAMENTAS, descrever_cadastro, esquema_simples, executar
 
 OFICINA = carregar_oficina("exemplo")
@@ -95,14 +95,14 @@ RETIFICA = {**EIXO, "operacoes": [{"maquina": "Retífica cilíndrica", "setup_ho
 
 def test_trava_recusa_valor_da_hora_que_a_pessoa_nao_disse():
     # Caso real: a IA inventou R$ 120/h para uma retífica que não está no cadastro.
-    falas = "Sou orçamentista. 5 pinos de aço 1020, bruto Ø30 x 100 mm, retífica: setup 0,5 h e 0,2 h por peça."
+    falas = "Sou orçamentista. 5 pinos de aço 1045, bruto Ø30 x 100 mm, retífica: setup 0,5 h e 0,2 h por peça."
     r = executar("calcular_orcamento", RETIFICA, OFICINA, falas)
     assert "valor_hora de Retífica cilíndrica = 120" in r.para_ia["erro"]
     assert r.para_tela is None
 
 
 def test_trava_aceita_valor_dito_pela_pessoa():
-    falas = "Retífica: setup 0,5 h e 0,2 h por peça.\nA hora da retífica é R$ 120,00."
+    falas = "Eixos de 1045. Retífica: setup 0,5 h e 0,2 h por peça.\nA hora da retífica é R$ 120,00."
     assert "erro" not in executar("calcular_orcamento", RETIFICA, OFICINA, falas).para_ia
 
 
@@ -110,13 +110,13 @@ def test_trava_confere_margem_e_preco_do_kg():
     pedido = {**EIXO, "margem_percentual": 25,
               "materiais": [{**EIXO["materiais"][0], "preco_kg": 11.4}]}
     assert "erro" not in executar("calcular_orcamento", pedido, OFICINA,
-                                  "Refaz com margem de 25% e aço a R$ 11,40/kg").para_ia
-    erro = executar("calcular_orcamento", pedido, OFICINA, "Refaz com margem de 25%").para_ia["erro"]
+                                  "Refaz com margem de 25% e aço 1045 a R$ 11,40/kg").para_ia
+    erro = executar("calcular_orcamento", pedido, OFICINA, "Refaz o 1045 com margem de 25%").para_ia["erro"]
     assert "preco_kg de aco_1045 = 11,4" in erro and "margem" not in erro
 
 
 def test_trava_nao_atrapalha_quando_usa_o_cadastro():
-    assert "erro" not in executar("calcular_orcamento", EIXO, OFICINA, "20 eixos, sem valores").para_ia
+    assert "erro" not in executar("calcular_orcamento", EIXO, OFICINA, "20 eixos de 1045, sem valores").para_ia
 
 
 def test_numeros_escritos_de_varios_jeitos():
@@ -222,6 +222,26 @@ def test_inox_sem_o_tipo_pede_para_confirmar():
                                   falas_da_pessoa="eixo de inox Ø25 h7").para_ia
 
 
+def _peso_da_barra(material: str, falas: str, oficina=OFICINA, **extra) -> dict:
+    pedido = {"material": material, "forma": "barra_redonda", "diametro_mm": 50, "comprimento_mm": 300}
+    return executar("calcular_peso", pedido, oficina, falas, **extra).para_ia
+
+
+def test_aco_e_aluminio_sem_o_tipo_pedem_para_confirmar():
+    assert "pergunte qual (1020" in _peso_da_barra("aco_1020", "Quanto pesa uma barra de aço Ø50 x 300?")["erro"]
+    assert "pergunte qual (6351" in _peso_da_barra("aluminio_6351", "Quanto pesa um tarugo de alumínio Ø50?")["erro"]
+    # O tipo dito de vários jeitos passa; "13 peças" não é o aço H13.
+    for material, disse in (("aco_1045", "eixo SAE1045"), ("aco_vc131", "aço VC-131"), ("aco_a36", "chapa ASTM A36"),
+                            ("aluminio_5052", "alumínio naval")):
+        assert "erro" not in _peso_da_barra(material, disse), material
+    assert "erro" in _peso_da_barra("aco_h13", "13 peças de aço")
+    # Com desenho na conversa, o tipo pode estar nele; e a empresa pode cadastrar o aço sem o tipo.
+    assert "erro" not in _peso_da_barra("aco_1020", "Orça esse eixo de aço", com_arquivo=True)
+    generico = OFICINA.model_copy(update={"materiais": {"aco_carbono": MaterialCadastro(
+        nome="Aço carbono", densidade="aco_carbono", preco_kg=9)}})
+    assert "erro" not in _peso_da_barra("aco_carbono", "Orça esse eixo de aço", generico)
+
+
 def test_a_ferramenta_de_barra_mostra_os_materiais_da_tabela():
     # O 303 está na tabela de barras e não no cadastro: a IA precisa ver que ele existe.
     barra = next(f for f in FERRAMENTAS if f.nome == "sugerir_barra")
@@ -299,6 +319,8 @@ def test_barra_laminada_so_da_o_bruto():
     r = executar("sugerir_barra", {"material": "aco_4340", "diametro_pronto_mm": 80, "trefilada": False}, OFICINA)
     assert "2 a 4 mm" in r.para_tela and "Ø82 a Ø84 mm" in r.para_tela
     assert "menor barra comercial" not in r.para_tela            # não há tabela de laminada
+    # Sem tabela, o campo barra (que a IA copia na resposta) diz que a bitola é a confirmar.
+    assert r.para_ia["casos"][0]["barra"] == "bitola a confirmar com o fornecedor"
     bronze = executar("sugerir_barra", {"material": "bronze_tm23", "diametro_pronto_mm": 80}, OFICINA)
     assert "laminada" not in bronze.para_tela                    # bronze não é "laminada"
 
@@ -338,20 +360,21 @@ def test_com_comprimento_mostra_o_bruto_no_comprimento():
 def test_trava_recusa_frete_que_a_pessoa_nao_disse():
     # Caso da auditoria (10/12/2026): a pessoa disse só "com frete CIF" e a IA pôs R$ 380.
     pedido = {**EIXO, "terceiros": [{"descricao": "Frete CIF", "valor_lote": 380}]}
-    erro = executar("calcular_orcamento", pedido, OFICINA, "20 eixos Ø50 x 500, com frete CIF").para_ia["erro"]
+    erro = executar("calcular_orcamento", pedido, OFICINA, "20 eixos 1045 Ø50 x 500, com frete CIF").para_ia["erro"]
     assert "valor_lote de Frete CIF = 380" in erro
     assert "erro" not in executar("calcular_orcamento", pedido, OFICINA,
-                                  "20 eixos, frete CIF de R$ 380,00").para_ia
+                                  "20 eixos 1045, frete CIF de R$ 380,00").para_ia
 
 
 def test_medida_da_peca_nao_vale_como_valor():
     # Caso da auditoria: o 50 do "Ø50" virou a hora do torno (R$ 50 em vez dos R$ 140 do cadastro).
     pedido = {**EIXO, "operacoes": [{"maquina": "torno_cnc", "setup_horas": 1.5,
                                      "horas_por_peca": 0.4, "valor_hora": 50}], "margem_percentual": 20}
-    erro = executar("calcular_orcamento", pedido, OFICINA, "20 eixos Ø50 x 500, torno 1,5 h e 0,4 h").para_ia["erro"]
+    erro = executar("calcular_orcamento", pedido, OFICINA,
+                    "20 eixos 1045 Ø50 x 500, torno 1,5 h e 0,4 h").para_ia["erro"]
     assert "valor_hora de torno_cnc = 50" in erro and "margem_percentual = 20" in erro
     assert "erro" not in executar("calcular_orcamento", pedido, OFICINA,
-                                  "20 eixos Ø50, torno a 50/h, margem de 20%").para_ia
+                                  "20 eixos 1045 Ø50, torno a 50/h, margem de 20%").para_ia
 
 
 def test_resposta_com_medida_escrita_como_reais_e_pega():

@@ -160,3 +160,24 @@ input:user-invalid { border: 2px solid var(--erro); }
 .entrar .nota a { color: var(--texto); }
 .topo-links { display: flex; gap: 8px; }
 #situacao a { color: inherit; }
+
+/* Rodada 4 (?visual=, ver chaves.js): o Voltar redondo fica à esquerda, no mesmo lugar do menu do
+   chat (☰ no chat, ← aqui), com a mesma seta do botão de enviar. O Sair fica discreto, à direita. */
+.voltar { display: none; }
+[data-visual] .topo { justify-content: flex-start; padding-left: 8px; }
+[data-visual] .voltar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px #46505c;
+}
+[data-visual] .voltar:hover { background: var(--superficie); }
+[data-visual] .marca { flex-direction: row; align-items: baseline; gap: 10px; }
+[data-visual] .topo-links { margin-left: auto; }
+[data-visual] .topo-links a[href="/equipe"] { display: none; }
+[data-visual] .topo-links a[href="/sair"] { border: none; padding: 0 12px; color: var(--texto-suave); }
+[data-visual] .topo-links a[href="/sair"]:hover { color: var(--texto); }

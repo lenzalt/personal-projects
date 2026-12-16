@@ -166,6 +166,7 @@ class MotorGemini(MotorIA):
 
         # Para a calculadora conferir que nenhum valor foi inventado pela IA.
         falas_da_pessoa = "\n".join(m.texto for m in historico if m.papel == "usuario")
+        com_arquivo = any(m.anexos for m in historico)  # o tipo do material pode estar no desenho
 
         # Valores em R$ e pesos que a resposta pode ter: os ditos pela pessoa e os das contas da
         # calculadora (as de mensagens anteriores vêm no histórico, depois da MARCA_MEMORIA).
@@ -301,7 +302,8 @@ class MotorGemini(MotorIA):
                             "O cliente não perguntou o peso. Não calcule. Responda com o que você leu "
                             "e peça confirmação.")})
                     elif chamada.name in permitidas:
-                        resultado = executar(chamada.name, dict(chamada.args or {}), oficina, falas_da_pessoa)
+                        resultado = executar(chamada.name, dict(chamada.args or {}), oficina, falas_da_pessoa,
+                                             com_arquivo)
                         calculou = calculou or chamada.name == "calcular_orcamento"
                     else:  # a IA tentou uma ferramenta que esta tela não tem
                         resultado = ResultadoFerramenta(para_ia={"erro": f"A ferramenta {chamada.name} não existe nesta tela."})

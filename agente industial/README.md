@@ -24,7 +24,7 @@ Every time:
 
 Open **http://127.0.0.1:8000** in the browser. To stop it, press `Ctrl + C` in the terminal.
 
-**Shortcut:** double-click `abrir_dust.bat` (my desktop has a "Dust AI" shortcut to it). It starts the server and opens the team screen in the browser (asking for the password when the 7-day login is over); if Dust is already running, it only opens the browser. Closing its black window stops the server.
+**Shortcut:** double-click `abrir_dust.bat` (my desktop has a "Dust AI" shortcut to it, with the "D" icon from `static/dust.ico`). It starts the server and opens the team screen in the browser (asking for the password when the 7-day login is over); if Dust is already running, it only opens the browser. Closing its black window stops the server.
 
 ## Choosing the AI engine (`.env` file)
 

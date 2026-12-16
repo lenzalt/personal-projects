@@ -21,6 +21,11 @@ def test_orcamento_traz_os_numeros_para_a_proposta():
     r = executar("calcular_orcamento", EIXO, OFICINA)
     assert r.orcamento["quantidade"] == 20
     assert r.orcamento["preco_total"] == 4507.32
+    # a tela mostra as partes alinhadas: os mesmos valores da memória, e somam o preço
+    nomes = [nome for nome, _ in r.orcamento["partes"]]
+    assert nomes == ["Material", "Processos", "Impostos 12%", "Margem 20%"]  # sem terceiros, a linha não aparece
+    assert abs(sum(valor for _, valor in r.orcamento["partes"]) - 4507.32) < 0.015
+    assert r.orcamento["ficticio"] == "Oficina Exemplo · valores fictícios"
 
 
 def test_propostas_ganham_numeros_em_sequencia(tmp_path):
@@ -65,9 +70,11 @@ def test_calculo_mostra_trabalho_parecido_ja_aprovado(propostas_de_teste):
                           cliente="C", prazo="P", pagamento="P"), OFICINA, propostas_de_teste)
 
     parecido = {**EIXO, "materiais": [{**EIXO["materiais"][0], "diametro_mm": 55, "comprimento_mm": 480}]}
-    memoria = executar("calcular_orcamento", parecido, OFICINA).para_tela
+    r = executar("calcular_orcamento", parecido, OFICINA)
+    memoria = r.para_tela
     assert "TRABALHOS PARECIDOS" in memoria
     assert "nº 0001" in memoria and "R$ 225,37/pç" in memoria
+    assert len(r.orcamento["parecidos"]) == 1 and r.orcamento["parecidos"][0].startswith("nº 0001")
     assert "nº 0002" not in memoria  # outro material
     assert "nº 0003" not in memoria  # comprimento quase o dobro
 
@@ -84,6 +91,15 @@ def test_apagar_uma_proposta_nao_repete_numero(tmp_path):
     linhas = arquivo.read_text(encoding="utf-8").splitlines()
     arquivo.write_text(linhas[0] + "\n" + linhas[2] + "\n", encoding="utf-8")
     assert salvar(_pedido(), OFICINA, arquivo).numero == 4
+
+
+def test_coluna_da_equipe_mostra_as_5_propostas_mais_novas(propostas_de_teste):
+    import app
+    for n in range(7):
+        salvar(_pedido(cliente=f"Cliente {n + 1}"), OFICINA, propostas_de_teste)
+    lista = app.ultimas_propostas()
+    assert [p["numero"] for p in lista] == [7, 6, 5, 4, 3]
+    assert lista[0]["cliente"] == "Cliente 7" and lista[0]["total"] == 4507.32
 
 
 def test_arquivo_de_propostas_estragado_nao_derruba_o_orcamento(propostas_de_teste):

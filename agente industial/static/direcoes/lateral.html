@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Coluna da esquerda</title>
+  <link rel="icon" href="/static/dust.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <!-- Rodada 6 (15/12/2026): três jeitos de deixar a coluna da esquerda parecida com a do ChatGPT e a do Claude.
+       Cada quadro é a Dust de verdade (?lateral=...): a tela da equipe no computador e a gaveta aberta no celular. -->
+  <style>
+    :root { --fundo: #17191c; --linha: #2e343c; --texto: #ede6db; --suave: #a29b91; --detalhe: #d2a35f; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    header, section { max-width: 1500px; margin: 0 auto; padding: 0 20px; }
+    header { padding-top: 20px; padding-bottom: 8px; }
+    h1 { margin: 0; font: 400 1.7rem/1.2 "Newsreader", Georgia, serif; }
+    header p { margin: 6px 0 0; max-width: 62rem; color: var(--suave); font-size: 0.95rem; }
+    section { padding-top: 18px; padding-bottom: 18px; border-top: 1px solid var(--linha); margin-top: 14px; }
+    .legenda { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .legenda strong { font-weight: 600; }
+    .legenda span { display: block; color: var(--suave); font-size: 0.85rem; }
+    .legenda a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; color: var(--texto); font-size: 0.85rem; text-decoration: none; }
+    .legenda a:hover { border-color: var(--detalhe); }
+    .telas { display: grid; gap: 12px; align-items: start; }
+    /* lado a lado só quando o quadro do computador fica com 960 px ou mais (senão a Dust vira a de celular) */
+    @media (min-width: 1460px) { .telas { grid-template-columns: minmax(0, 1fr) 392px; } }
+    small { display: block; color: var(--suave); font-size: 0.75rem; margin-bottom: 4px; }
+    iframe { display: block; width: 100%; height: 640px; border: 1px solid var(--linha); border-radius: 10px; background: var(--fundo); }
+    .celular iframe { width: 392px; max-width: 100%; height: 720px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Coluna da esquerda</h1>
+    <p>Três jeitos de deixar a coluna parecida com a do ChatGPT e a do Claude. As três têm o nome Dust no alto,
+      a busca nas conversas e, embaixo, a conta da empresa (com os valores da empresa e o Sair).
+      O que muda é o que fica no meio. A escolhida (15/12) foi a 2, como o Claude, com o + num bronze mais calmo:
+      ela já é a coluna da Dust. Cada quadro é a tua Dust de verdade, com as tuas conversas.
+      "Usar esta" deixa a coluna ligada na tua Dust.</p>
+  </header>
+
+  <section>
+    <div class="legenda"><div><strong>Antes: a coluna de antes</strong><span>Para comparar</span></div>
+      <a href="/equipe?lateral=antes">Usar esta</a></div>
+    <div class="telas">
+      <div><small>Computador</small><iframe src="/equipe?lateral=antes" title="Coluna de antes, computador"></iframe></div>
+      <div class="celular"><small>Celular, com a lista aberta</small><iframe src="/equipe?lateral=antes&amp;abrir=lateral" title="Coluna de antes, celular"></iframe></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>1. Como o ChatGPT</strong><span>As conversas separadas por dia: hoje, ontem, últimos 7 dias</span></div>
+      <a href="/equipe?lateral=chatgpt">Usar esta</a></div>
+    <div class="telas">
+      <div><small>Computador</small><iframe src="/equipe?lateral=chatgpt" title="Como o ChatGPT, computador"></iframe></div>
+      <div class="celular"><small>Celular, com a lista aberta</small><iframe src="/equipe?lateral=chatgpt&amp;abrir=lateral" title="Como o ChatGPT, celular"></iframe></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>2. Como o Claude · a escolhida (15/12)</strong><span>O + num círculo bronze, as últimas propostas aprovadas no alto (cada uma abre a sua página) e as conversas numa lista só</span></div>
+      <a href="/equipe?lateral=claude">Usar esta</a></div>
+    <div class="telas">
+      <div><small>Computador</small><iframe src="/equipe?lateral=claude" title="Como o Claude, computador"></iframe></div>
+      <div class="celular"><small>Celular, com a lista aberta</small><iframe src="/equipe?lateral=claude&amp;abrir=lateral" title="Como o Claude, celular"></iframe></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>3. Bancada</strong><span>As conversas separadas pelo que falta fazer: faltam dados, prontas para aprovar, viraram proposta</span></div>
+      <a href="/equipe?lateral=bancada">Usar esta</a></div>
+    <div class="telas">
+      <div><small>Computador</small><iframe src="/equipe?lateral=bancada" title="Bancada, computador"></iframe></div>
+      <div class="celular"><small>Celular, com a lista aberta</small><iframe src="/equipe?lateral=bancada&amp;abrir=lateral" title="Bancada, celular"></iframe></div>
+    </div>
+  </section>
+</body>
+</html>

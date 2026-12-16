@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Botão Cliente | Equipe</title>
+  <link rel="icon" href="/static/dust.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <!-- Rodada 5 (15/12/2026): três desenhos para o botão que troca a tela do cliente e a da equipe.
+       Cada quadro é o topo da Dust de verdade (?troca=...), no computador e no celular. -->
+  <style>
+    :root { --fundo: #17191c; --linha: #2e343c; --texto: #ede6db; --suave: #a29b91; --detalhe: #d2a35f; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    header, section { max-width: 1500px; margin: 0 auto; padding: 0 20px; }
+    header { padding-top: 20px; padding-bottom: 8px; }
+    h1 { margin: 0; font: 400 1.7rem/1.2 "Newsreader", Georgia, serif; }
+    header p { margin: 6px 0 0; max-width: 62rem; color: var(--suave); font-size: 0.95rem; }
+    section { padding-top: 18px; padding-bottom: 10px; border-top: 1px solid var(--linha); margin-top: 14px; }
+    .legenda { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .legenda strong { font-weight: 600; }
+    .legenda span { display: block; color: var(--suave); font-size: 0.85rem; }
+    .legenda a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; color: var(--texto); font-size: 0.85rem; text-decoration: none; }
+    .legenda a:hover { border-color: var(--detalhe); }
+    .telas { display: grid; gap: 8px; }
+    .celulares { display: flex; flex-wrap: wrap; gap: 8px; }
+    small { display: block; color: var(--suave); font-size: 0.75rem; margin: 2px 0 -4px; }
+    /* o quadro tem a altura de uma tela de verdade (a Dust se arruma normal); só a faixa do topo aparece */
+    iframe { display: block; width: 100%; height: 760px; margin-bottom: -698px; border: 1px solid var(--linha); border-radius: 10px; background: var(--fundo);
+      clip-path: inset(0 0 698px 0 round 10px); }
+    .celulares iframe { width: 392px; max-width: 100%; }
+    .celulares { align-items: flex-start; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Botão Cliente | Equipe</h1>
+    <p>Três desenhos novos para o botão, e o de ontem para comparar. Cada faixa é o topo da tua Dust de verdade:
+      primeiro no computador (tela da equipe e tela do cliente), depois no celular. "Usar esta" deixa o desenho ligado na tua Dust.</p>
+  </header>
+
+  <section>
+    <div class="legenda"><div><strong>Ontem: a chave</strong><span>Trilho com bolinha acesa e uma peça que desliza</span></div>
+      <a href="/equipe?troca=antes">Usar esta</a></div>
+    <div class="telas">
+      <small>Computador</small>
+      <iframe src="/equipe?visual=chave&amp;troca=antes" title="Chave de ontem, tela da equipe, computador"></iframe>
+      <iframe src="/?visual=chave&amp;troca=antes" title="Chave de ontem, tela do cliente, computador"></iframe>
+      <small>Celular</small>
+      <div class="celulares">
+        <iframe src="/equipe?visual=chave&amp;troca=antes" title="Chave de ontem, tela da equipe, celular"></iframe>
+        <iframe src="/?visual=chave&amp;troca=antes" title="Chave de ontem, tela do cliente, celular"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>1. Linha · a escolhida (15/12)</strong><span>Sem caixa: só as duas palavras, e um traço âmbar embaixo da tela ligada, como a marca de uma régua</span></div>
+      <a href="/equipe?troca=linha">Usar esta</a></div>
+    <div class="telas">
+      <small>Computador</small>
+      <iframe src="/equipe?visual=chave&amp;troca=linha" title="Linha, tela da equipe, computador"></iframe>
+      <iframe src="/?visual=chave&amp;troca=linha" title="Linha, tela do cliente, computador"></iframe>
+      <small>Celular</small>
+      <div class="celulares">
+        <iframe src="/equipe?visual=chave&amp;troca=linha" title="Linha, tela da equipe, celular"></iframe>
+        <iframe src="/?visual=chave&amp;troca=linha" title="Linha, tela do cliente, celular"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>2. Seletor</strong><span>Uma caixa fina; a tela ligada fica preenchida em creme, com a letra escura, bem clara de ver</span></div>
+      <a href="/equipe?troca=seletor">Usar esta</a></div>
+    <div class="telas">
+      <small>Computador</small>
+      <iframe src="/equipe?visual=chave&amp;troca=seletor" title="Seletor, tela da equipe, computador"></iframe>
+      <iframe src="/?visual=chave&amp;troca=seletor" title="Seletor, tela do cliente, computador"></iframe>
+      <small>Celular</small>
+      <div class="celulares">
+        <iframe src="/equipe?visual=chave&amp;troca=seletor" title="Seletor, tela da equipe, celular"></iframe>
+        <iframe src="/?visual=chave&amp;troca=seletor" title="Seletor, tela do cliente, celular"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="legenda"><div><strong>3. Um botão só</strong><span>Some a troca de dois lados: um botão diz para onde leva, "Ver como cliente" ou "Voltar para a equipe"</span></div>
+      <a href="/equipe?troca=botao">Usar esta</a></div>
+    <div class="telas">
+      <small>Computador</small>
+      <iframe src="/equipe?visual=chave&amp;troca=botao" title="Um botão só, tela da equipe, computador"></iframe>
+      <iframe src="/?visual=chave&amp;troca=botao" title="Um botão só, tela do cliente, computador"></iframe>
+      <small>Celular</small>
+      <div class="celulares">
+        <iframe src="/equipe?visual=chave&amp;troca=botao" title="Um botão só, tela da equipe, celular"></iframe>
+        <iframe src="/?visual=chave&amp;troca=botao" title="Um botão só, tela do cliente, celular"></iframe>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

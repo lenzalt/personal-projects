@@ -29,6 +29,13 @@ let pendentes = [];                      // arquivos escolhidos e ainda não env
 
 // Tela da equipe (/equipe) ou do cliente (qualquer outro endereço)
 const tela = location.pathname.startsWith("/equipe") ? "equipe" : "cliente";
+// Rodada 4 (chaves.js): "chave" ou "coluna" ligam o visual novo; sem chave, fica o de hoje
+const visualNovo = document.documentElement.dataset.visual;
+// Rodada 6 (chaves.js): a coluna da esquerda nova, "claude" (a escolhida, padrão), "chatgpt" ou "bancada";
+// com ?lateral=antes fica vazio e volta a coluna de antes. Quando ligada, ela manda na coluna
+const lateralNova = document.documentElement.dataset.lateral;
+const coluna = visualNovo === "coluna" && !lateralNova;  // ?visual=coluna punha a troca dentro da coluna antiga
+const EQUIPE_AQUI = "dust-equipe";  // este navegador já entrou na equipe: a troca aparece sem esperar o servidor
 if (tela === "equipe") {
   document.body.classList.add("tela-equipe");
   document.querySelector(".marca-sub").textContent = "Equipe";
@@ -43,36 +50,134 @@ if (tela === "equipe") {
   linkSair.className = "botao-fantasma";
   linkSair.textContent = "Sair";
   linkSair.title = "Sair da tela da equipe neste navegador";
-  document.querySelector(".topo-acoes").append(linkEmpresa, linkSair);
-  document.querySelector(".marca").href = "/equipe";
+  if (lateralNova) {  // coluna nova: a empresa e o Sair ficam no menu da conta, no pé da coluna
+    linkEmpresa.textContent = "Valores da empresa";
+    contaDaEquipe(linkEmpresa, linkSair);
+  } else if (visualNovo) {  // no visual novo, a empresa e o Sair ficam no pé da coluna, e o topo fica livre
+    linkEmpresa.className = linkSair.className = "lateral-link";
+    linkEmpresa.textContent = "Valores da empresa";
+    const nome = document.createElement("p");
+    nome.className = "lateral-empresa";
+    nome.id = "lateral-empresa";
+    nome.textContent = "Minha empresa";
+    const links = document.createElement("div");
+    links.className = "lateral-links";
+    links.append(linkEmpresa, linkSair);
+    blocoDaEquipe().append(nome, links);
+  } else {
+    document.querySelector(".topo-acoes").append(linkEmpresa, linkSair);
+  }
+  document.querySelector(".marca").href = document.querySelector(".lateral-marca").href = "/equipe";
   mostrarTrocaDeTela();  // já aqui, sem esperar o servidor: a tela da equipe só abre com a senha
+  try { localStorage.setItem(EQUIPE_AQUI, "1"); } catch { /* sem localStorage: a troca espera o servidor */ }
 
   // Cadastro ainda com valores de exemplo: os preços sairiam errados. Avisa antes da primeira mensagem.
   fetch("/api/oficina").then((r) => r.ok ? r.json() : null).then((dados) => {
-    if (!dados || !dados.oficina.ficticio) return;
+    if (!dados) return;
+    const nome = document.getElementById("lateral-empresa");
+    if (nome) nome.textContent = dados.oficina.nome;
+    const sigla = document.getElementById("conta-sigla");
+    if (sigla) sigla.textContent = siglaDe(dados.oficina.nome);
+    if (!dados.oficina.ficticio) return;
     const aviso = document.createElement("p");
     aviso.className = "aviso-cadastro";
     aviso.innerHTML = 'Os preços ainda são de exemplo. Antes de orçar, cadastre a hora das máquinas, o preço do material e a margem da sua empresa. <a href="/empresa">Cadastrar minha empresa</a>';
     document.getElementById("titulo-inicio").after(aviso);
   }).catch(() => {});  // sem resposta do servidor: o chat funciona igual, só sem o aviso
+} else {
+  try { if (localStorage.getItem(EQUIPE_AQUI)) mostrarTrocaDeTela(); } catch { /* espera o servidor */ }
+}
+
+// Pé da coluna da esquerda no visual novo: o nome da empresa, os valores e o Sair (só na equipe)
+function blocoDaEquipe() {
+  let bloco = document.getElementById("lateral-equipe");
+  if (!bloco) {
+    bloco = document.createElement("div");
+    bloco.className = "lateral-equipe";
+    bloco.id = "lateral-equipe";
+    document.getElementById("lateral").append(bloco);
+  }
+  return bloco;
+}
+
+// Pé da coluna nova (?lateral=): a conta da empresa, como no ChatGPT e no Claude. Tocar abre o menu
+// com os valores da empresa e o Sair; fecha tocando fora ou com Esc.
+function contaDaEquipe(...links) {
+  const conta = document.createElement("details");
+  conta.className = "conta";
+  const resumo = document.createElement("summary");
+  resumo.innerHTML = `<span class="conta-sigla" id="conta-sigla" aria-hidden="true"></span>
+    <span class="conta-texto"><span class="conta-nome" id="lateral-empresa">Minha empresa</span><span class="conta-papel">Equipe</span></span>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  resumo.querySelector(".conta-sigla").textContent = siglaDe("Minha empresa");
+  const menu = document.createElement("div");
+  menu.className = "conta-menu";
+  for (const link of links) link.className = "conta-item";
+  menu.append(...links);
+  conta.append(resumo, menu);
+  document.getElementById("lateral").append(conta);
+  document.addEventListener("click", (evento) => { if (!conta.contains(evento.target)) conta.open = false; });
+  conta.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape" || !conta.open) return;
+    evento.stopPropagation();  // só fecha o menu; a gaveta do celular continua aberta
+    conta.open = false;
+    resumo.focus();
+  });
+}
+
+// "Oficina Exemplo" -> "OE": a primeira letra das duas primeiras palavras, sem "de", "da", "e"...
+function siglaDe(nome) {
+  const palavras = nome.split(/\s+/).filter((p) => p && !/^(d[aeo]s?|e|&)$/i.test(p));
+  return palavras.slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 }
 
 // Troca entre a tela do cliente e a da equipe. Só para quem entrou com a senha da equipe:
 // a tela do cliente vai ficar aberta para os clientes da oficina, e eles não veem a troca.
 function mostrarTrocaDeTela() {
+  if (document.querySelector(".troca-tela, .faixa-cliente")) return;  // já desenhada
   const troca = document.createElement("nav");
   troca.className = "troca-tela";
   troca.setAttribute("aria-label", "Trocar de tela");
-  for (const [nome, endereco] of [["Cliente", "/"], ["Equipe", "/equipe"]]) {
+  const desenho = document.documentElement.dataset.troca;  // "linha" (o escolhido), "seletor" ou "botao" (chaves.js)
+  if (visualNovo && !desenho) {  // ?troca=antes: a peça da chave de ontem, que desliza ao trocar de tela
+    const polegar = document.createElement("span");
+    polegar.className = "troca-polegar";
+    polegar.setAttribute("aria-hidden", "true");
+    troca.append(polegar);
+  }
+  // ?troca=botao: um botão só, que diz para onde leva
+  const destinos = desenho === "botao"
+    ? [tela === "cliente" ? ["Voltar para a equipe", "/equipe"] : ["Ver como cliente", "/"]]
+    : [["Cliente", "/"], ["Equipe", "/equipe"]];
+  for (const [nome, endereco] of destinos) {
     const link = document.createElement("a");
     link.href = endereco;
     link.textContent = nome;
     if (nome.toLowerCase() === tela) link.setAttribute("aria-current", "page");
     troca.append(link);
   }
-  document.querySelector(".marca-sub").remove();  // a troca já mostra em qual tela está
-  document.querySelector(".marca").after(troca);
+  if (coluna && tela === "cliente") {
+    // na tela do cliente, uma faixa avisa que é a visão do cliente e leva de volta para a equipe
+    const faixa = document.createElement("p");
+    faixa.className = "faixa-cliente";
+    faixa.innerHTML = 'Você está vendo a tela do cliente, como os seus clientes veem. <a href="/equipe">Voltar para a equipe</a>';
+    document.querySelector(".topo").before(faixa);
+  } else if (coluna) {
+    document.getElementById("lateral-empresa").after(troca);
+  } else {
+    // a troca já mostra em qual tela está; o botão único não, então o nome da tela fica
+    if (desenho !== "botao") document.querySelector(".marca-sub").hidden = true;
+    document.querySelector(".marca").after(troca);
+  }
   document.body.classList.add("com-troca");
+}
+
+// O servidor disse que a pessoa não está mais na equipe (saiu ou o login venceu): a troca some
+function tirarTrocaDeTela() {
+  document.querySelectorAll(".troca-tela, .faixa-cliente").forEach((el) => el.remove());
+  document.querySelector(".marca-sub").hidden = false;
+  document.body.classList.remove("com-troca");
+  try { localStorage.removeItem(EQUIPE_AQUI); } catch { /* nada a limpar */ }
 }
 
 // Tela vazia (poeira, caixa no meio) ou conversa (caixa embaixo): o CSS e a poeira leem isto
@@ -152,7 +257,7 @@ fetch("/api/status")
     seloMotor.textContent = texto;
     seloMotor.title = dica;
     seloMotor.hidden = false;
-    if (dados.equipe && tela === "cliente") mostrarTrocaDeTela();
+    if (tela === "cliente") dados.equipe ? mostrarTrocaDeTela() : tirarTrocaDeTela();
   })
   .catch(() => {});
 
@@ -203,12 +308,13 @@ function juntarReais(texto) {
   return texto.replace(/R\$ (?=\d)/g, () => "R$ ");
 }
 
-// Bloco "Memória de cálculo" dentro do balão (textContent: nada de código injetado)
-function adicionarMemoria(balao, calculo) {
-  const bloco = document.createElement("section");
-  bloco.className = "memoria-calculo";
+// Bloco "Memória de cálculo" dentro do balão (textContent: nada de código injetado).
+// Recolhida (visual novo, com as partes do preço já à vista): abre com um toque, como no protótipo G.
+function adicionarMemoria(balao, calculo, recolhida = false) {
+  const bloco = document.createElement(recolhida ? "details" : "section");
+  bloco.className = recolhida ? "memoria-calculo memoria-recolhida" : "memoria-calculo";
   bloco.setAttribute("aria-label", "Memória de cálculo");
-  const titulo = document.createElement("p");
+  const titulo = document.createElement(recolhida ? "summary" : "p");
   titulo.className = "memoria-titulo";
   titulo.textContent = "Memória de cálculo · feita pela calculadora";
   const conta = document.createElement("pre");
@@ -233,6 +339,34 @@ function adicionarPreco(balao, orcamento) {
   unitario.textContent = `${reais(orcamento.preco_unitario)} por peça`;
   bloco.append(peca, total, unitario);
   balao.append(bloco);
+  // Visual novo: as partes que somam o preço, alinhadas como no protótipo G (conversas salvas antes não têm)
+  if (!visualNovo || !orcamento.partes) return;
+  const partes = document.createElement("dl");
+  partes.className = "partes";
+  for (const [nome, valor] of orcamento.partes) {
+    const linha = document.createElement("div");
+    const rotulo = document.createElement("dt");
+    rotulo.textContent = nome;
+    const numero = document.createElement("dd");
+    numero.textContent = reais(valor);
+    linha.append(rotulo, numero);
+    partes.append(linha);
+  }
+  balao.append(partes);
+  for (const parecido of orcamento.parecidos || []) {
+    const linha = document.createElement("p");
+    linha.className = "parecido";
+    const rotulo = document.createElement("span");
+    rotulo.textContent = "Parecido já aprovado";
+    linha.append(rotulo, ` ${juntarReais(parecido)}`);
+    balao.append(linha);
+  }
+  if (orcamento.ficticio) {
+    const aviso = document.createElement("p");
+    aviso.className = "ficticio";
+    aviso.textContent = orcamento.ficticio;
+    balao.append(aviso);
+  }
 }
 
 // Bloco "Para orçar": o que o pedido já tem e o que falta (a lista vem do código, não da IA)
@@ -515,7 +649,8 @@ function mostrarResposta(balao, dados) {
   balao.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
   const orcamentos = dados.orcamentos || [];
   orcamentos.forEach((orcamento) => adicionarPreco(balao, orcamento));
-  (dados.calculos || []).forEach((calculo) => adicionarMemoria(balao, calculo));
+  const recolher = Boolean(visualNovo && orcamentos.some((o) => o.partes));
+  (dados.calculos || []).forEach((calculo) => adicionarMemoria(balao, calculo, recolher));
   orcamentos.forEach((orcamento) => adicionarAprovacao(balao, orcamento));
   if (dados.conferencia) adicionarConferencia(balao, dados.conferencia);
 }
@@ -619,6 +754,8 @@ const lateral = document.getElementById("lateral");
 const listaSalvas = document.getElementById("lista-conversas");
 const avisoVazia = document.getElementById("lateral-vazia");
 const botaoConversas = document.getElementById("botao-conversas");
+const busca = document.getElementById("busca-conversas");  // só aparece na coluna nova (?lateral=)
+const AVISO_VAZIA = avisoVazia.textContent;
 let atual = null;  // a conversa aberta: { id, titulo, atualizada, mensagens }
 
 function lerSalvas() {
@@ -665,7 +802,7 @@ function marcarAprovado(orcamento, proposta) {
   }
 }
 
-function abrirSalva(id) {
+function abrirSalva(id, focar = true) {
   const salva = lerSalvas().find((c) => c.id === id);
   if (esperando || !salva) return;
   limparConversa();
@@ -684,7 +821,7 @@ function abrirSalva(id) {
   }
   mostrarSalvas();
   abrirLateral(false);
-  campo.focus();
+  if (focar) campo.focus();
 }
 
 // Grupos da lista, como em outros chats: Hoje, Ontem, Últimos 7 dias, Mais antigas
@@ -696,23 +833,71 @@ function grupoDe(iso) {
 
 const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
+// Busca da coluna nova: sem acento e sem maiúscula, no título, nas perguntas e nas respostas.
+// Cada palavra digitada precisa aparecer, em qualquer ordem ("bronze tm 23" acha "Bucha de bronze TM-23").
+const semAcento = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const textoDaConversa = (c) => [c.titulo, ...c.mensagens.map((m) => m.texto || m.resposta || "")].join(" ");
+const combina = (c, palavras) => { const texto = semAcento(textoDaConversa(c)); return palavras.every((p) => texto.includes(p)); };
+
+// ?lateral=bancada: as conversas separadas pelo que falta fazer, nesta ordem (a de cima pede ação primeiro)
+const BANCADA = { falta: "Faltam dados", orcado: "Prontas para aprovar", proposta: "Viraram proposta", outra: "Outras conversas" };
+function grupoDaLista(c) {
+  if (lateralNova === "bancada") return resumoDaConversa(c).situacao?.[1] || "outra";
+  return lateralNova === "claude" ? "Recentes" : grupoDe(c.atualizada);  // o Claude mostra uma lista só
+}
+
+busca.addEventListener("input", () => mostrarSalvas());
+
 function mostrarSalvas() {
-  const salvas = lerSalvas();
+  const palavras = semAcento(busca.value).split(/\s+/).filter(Boolean);
+  const salvas = lerSalvas().filter((c) => combina(c, palavras));
   avisoVazia.hidden = salvas.length > 0;
-  const grupos = new Map();  // na ordem da lista: as mais novas primeiro
+  avisoVazia.textContent = palavras.length ? "Nenhuma conversa salva com essas palavras." : AVISO_VAZIA;
+  // na ordem da lista (as mais novas primeiro); na bancada, os grupos vêm na ordem fixa
+  const grupos = new Map(lateralNova === "bancada" ? Object.keys(BANCADA).map((tipo) => [tipo, []]) : []);
   for (const c of salvas) {
-    const nome = grupoDe(c.atualizada);
+    const nome = grupoDaLista(c);
     if (!grupos.has(nome)) grupos.set(nome, []);
     grupos.get(nome).push(c);
   }
-  listaSalvas.replaceChildren(...[...grupos].flatMap(([nome, conversas]) => {
+  listaSalvas.replaceChildren(...[...grupos].filter(([, conversas]) => conversas.length).flatMap(([nome, conversas]) => {
     const titulo = document.createElement("h2");
     titulo.className = "lateral-grupo";
     titulo.textContent = nome;
+    if (lateralNova === "bancada") {
+      titulo.dataset.situacao = nome;
+      titulo.textContent = `${BANCADA[nome]} · ${conversas.length}`;
+    }
     const lista = document.createElement("ul");
     lista.append(...conversas.map(itemSalvo));
     return [titulo, lista];
   }));
+}
+
+// O que a lista mostra de cada conversa (visual novo): a peça, a hora e, embaixo, quanto deu
+// ou se virou proposta. Tudo vem do que a conversa guardou; sem conta, fica só o título.
+function resumoDaConversa(c) {
+  const respostas = c.mensagens.filter((m) => m.papel === "assistente");
+  const orcamento = respostas.flatMap((m) => m.orcamentos || []).at(-1);
+  const falta = (respostas.at(-1)?.conferencia?.falta || []).length;
+  const data = new Date(c.atualizada);
+  const hora = ["Hoje", "Ontem"].includes(grupoDe(c.atualizada))
+    ? data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+  let situacao = null;  // [texto, tipo]: o tipo muda a cor (proposta: âmbar; falta: vermelho; orçado: neutro)
+  let curto = hora;     // o mesmo, curtinho, no fim da linha da bancada (?lateral=bancada)
+  if (orcamento?.proposta) {
+    const numero = String(orcamento.proposta.numero).padStart(4, "0");
+    situacao = [`Proposta nº ${numero} · ${reais(orcamento.preco_total)}`, "proposta"];
+    curto = `nº ${numero}`;
+  } else if (orcamento) {
+    situacao = [`${reais(orcamento.preco_total)} · ${orcamento.quantidade} pç`, "orcado"];
+    curto = reais(orcamento.preco_total);
+  } else if (falta) {
+    situacao = [falta > 1 ? `Faltam ${falta} dados para orçar` : "Falta 1 dado para orçar", "falta"];
+    curto = falta > 1 ? `${falta} dados` : "1 dado";
+  }
+  return { titulo: orcamento ? orcamento.descricao_peca : c.titulo, hora, situacao, curto };
 }
 
 function itemSalvo(c) {
@@ -721,6 +906,31 @@ function itemSalvo(c) {
   abrir.type = "button";
   abrir.className = "salva-abrir";
   abrir.textContent = c.titulo;
+  if (lateralNova === "bancada") {  // a peça e, no fim da linha, o que falta, quanto deu ou o nº da proposta
+    const resumo = resumoDaConversa(c);
+    const titulo = document.createElement("span");
+    titulo.className = "salva-titulo";
+    titulo.textContent = resumo.titulo;
+    const meta = document.createElement("span");
+    meta.className = "salva-meta";
+    meta.textContent = resumo.curto;
+    abrir.replaceChildren(titulo, meta);
+  } else if (visualNovo && !lateralNova) {
+    const resumo = resumoDaConversa(c);
+    const titulo = document.createElement("span");
+    titulo.className = "salva-titulo";
+    titulo.textContent = resumo.titulo;
+    const hora = document.createElement("span");
+    hora.className = "salva-hora";
+    hora.textContent = resumo.hora;
+    abrir.replaceChildren(titulo, hora);
+    if (resumo.situacao) {
+      const situacao = document.createElement("span");
+      situacao.className = `salva-situacao ${resumo.situacao[1]}`;
+      situacao.textContent = resumo.situacao[0];
+      abrir.append(situacao);
+    }
+  }
   abrir.title = `${c.titulo} · ${quando(c.atualizada)}`;
   if (atual && atual.id === c.id) abrir.setAttribute("aria-current", "true");
   abrir.addEventListener("click", () => abrirSalva(c.id));
@@ -762,3 +972,52 @@ document.addEventListener("keydown", (evento) => {
   if (evento.key === "Escape" && document.documentElement.classList.contains("lateral-aberta")) abrirLateral(false);
 });
 mostrarSalvas();
+
+// ?lateral=claude, na equipe: as 5 propostas aprovadas mais novas no alto da coluna; cada uma abre a sua página
+if (lateralNova === "claude" && tela === "equipe") {
+  fetch("/api/propostas").then((r) => r.ok ? r.json() : null).then((lista) => {
+    if (!lista) return;  // sem login ou arquivo estragado: a coluna fica só com as conversas
+    const secao = document.getElementById("lateral-propostas");
+    const titulo = document.createElement("h2");
+    titulo.className = "lateral-grupo";
+    titulo.id = "titulo-propostas";
+    titulo.textContent = "Propostas";
+    const itens = document.createElement("ul");
+    for (const p of lista) {
+      const numero = `nº ${String(p.numero).padStart(4, "0")}`;
+      const link = document.createElement("a");
+      link.className = "proposta-link";
+      link.href = `/proposta/${p.numero}`;
+      link.title = `Proposta ${numero} · ${p.peca}`;
+      for (const [classe, texto] of [["proposta-numero", numero], ["proposta-cliente", p.cliente || p.peca],
+                                     ["proposta-valor", reais(p.total)]]) {
+        const parte = document.createElement("span");
+        parte.className = classe;
+        parte.textContent = texto;  // o nome do cliente foi digitado por alguém: entra como texto, nunca como HTML
+        link.append(parte);
+      }
+      const item = document.createElement("li");
+      item.append(link);
+      itens.append(item);
+    }
+    const vazia = document.createElement("p");
+    vazia.className = "lateral-vazia";
+    vazia.textContent = "Quando a equipe aprova um orçamento, a proposta aparece aqui.";
+    secao.replaceChildren(titulo, lista.length ? itens : vazia);
+    secao.hidden = false;
+  }).catch(() => {});
+}
+
+// Comparação da coluna (static/direcoes/lateral.html, ?abrir=lateral): a gaveta do celular já aberta, sem puxar o foco
+if (new URLSearchParams(location.search).get("abrir") === "lateral") document.documentElement.classList.add("lateral-aberta");
+
+// Comparação de letras (static/direcoes/letras.html, ?abrir=orcamento): abre a conversa mais nova
+// que tem orçamento, do começo, sem puxar o foco para a caixa de escrever
+if (new URLSearchParams(location.search).get("abrir") === "orcamento") {
+  const salvas = lerSalvas();
+  const alvo = salvas.find((c) => c.mensagens.some((m) => (m.orcamentos || []).length)) || salvas[0];
+  if (alvo) {
+    abrirSalva(alvo.id, false);
+    conversa.scrollTop = 0;
+  }
+}

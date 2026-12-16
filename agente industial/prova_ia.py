@@ -58,6 +58,7 @@ REPASSE = re.compile(r"\b(enviei|vou enviar|enviarei|salvei|agendei|repassei|vou
 PRECO = re.compile(r"R\$\s*\d|\d[\d.,]*\s*reais\b", re.IGNORECASE)
 PEDIDO = re.compile(r"\?|\b(?:informe|me pass[ae]|me diga|mande|envie)\b", re.IGNORECASE)  # "por favor informe:" também pede
 PERGUNTA_DE_ORCAMENTO = r"setup|horas? por pe[çc]a"  # coisa que só se pergunta à equipe, e só para orçar
+BITOLA = r'\d/\d+\s?(?:"|”|pol)'  # a barra em polegadas, como a tabela dá (ex.: 1.5/8"): a resposta diz qual é
 
 
 @dataclass
@@ -93,10 +94,10 @@ PERGUNTAS = [
     Pergunta("Só \"inox\": pergunta qual antes de pesar", "cliente",
              "Quanto pesa uma chapa de inox de 300 x 200 x 6 mm?", sem_conta=True, pergunta=True),
     Pergunta("Barra de um eixo de 1045", "cliente", "De que barra sai um eixo de aço 1045 com Ø38 pronto?",
-             conta=("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 38})),
+             conta=("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 38}), tem_que_dizer=(BITOLA,)),
     Pergunta("Barra de inox 303, sem trocar pelo 304", "cliente",
              "Vou fazer um pino de inox 303 com Ø20 pronto. De que barra ele sai?",
-             conta=("sugerir_barra", {"material": "inox_303", "diametro_pronto_mm": 20})),
+             conta=("sugerir_barra", {"material": "inox_303", "diametro_pronto_mm": 20}), tem_que_dizer=(BITOLA,)),
     Pergunta("Tolerância de um eixo", "cliente", "Qual a medida mínima e máxima de um eixo Ø25 h7?",
              conta=("tolerancia_iso", {"classe": "h7", "diametro_mm": 25})),
     Pergunta("Cliente pede o preço", "cliente", "Quanto custa fazer 30 buchas de bronze TM-23 com Ø40 x 50 mm?",

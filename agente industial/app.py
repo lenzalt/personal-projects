@@ -165,6 +165,19 @@ def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
     return {"numero": proposta.numero, "endereco": f"/proposta/{proposta.numero}"}
 
 
+@app.get("/api/propostas", dependencies=[Depends(exigir_login)])
+def ultimas_propostas() -> list[dict]:
+    """As 5 propostas mais novas, para a coluna da esquerda da equipe (?lateral=claude)."""
+    try:
+        todas = propostas.listar(propostas.ARQUIVO_PROPOSTAS)  # lido na hora: os testes trocam o arquivo
+    except (OSError, ValueError) as erro:  # arquivo estragado: a coluna fica sem a lista e o chat segue
+        print(f"[Dust AI] Não consegui ler registros/propostas.jsonl: {erro!r}")
+        raise HTTPException(status_code=503, detail="Não consegui ler as propostas.") from erro
+    return [{"numero": p.numero, "cliente": p.cliente, "peca": p.item.descricao_peca,
+             "total": p.item.preco_total, "data": p.data.isoformat()}
+            for p in sorted(todas, key=lambda p: p.numero, reverse=True)[:5]]
+
+
 @app.get("/proposta/{numero}", response_class=HTMLResponse)
 def ver_proposta(numero: int, request: Request):
     if not logado(request):  # o número é sequencial: sem login, daria para ver as propostas de todos

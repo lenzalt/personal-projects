@@ -532,6 +532,487 @@ button { cursor: pointer; }
   .troca-tela a { padding: 0 10px; }
 }
 
+/* ==== Rodada 4 (14/12/2026), para escolher: chaves.js liga com ?letra= e ?visual= ==== */
+
+/* Letras das respostas. Regra das três: o zero não pode ter risco, senão "0" e "Ø" (diâmetro) se confundem.
+   placa: Overpass, a letra das placas de estrada, com a versão mono (zero com ponto) nas contas.
+   documento: a resposta em Newsreader, como uma proposta impressa, e a conta datilografada (Courier Prime).
+   ajuste: fica a Figtree de hoje; só as contas ganham uma letra mono de algarismos iguais (Chivo Mono). */
+:root { --letra-resposta: var(--letra); --letra-conta: var(--letra); --letra-preco: var(--letra-titulo); --peso-preco: 400; }
+[data-letra="placa"] {
+  --letra: "Overpass", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --letra-conta: "Overpass Mono", ui-monospace, Consolas, monospace;
+  --letra-preco: "Overpass", system-ui, sans-serif;
+  --peso-preco: 600;
+}
+[data-letra="documento"] {
+  --letra-resposta: "Newsreader", Georgia, serif;
+  --letra-conta: "Courier Prime", ui-monospace, Consolas, monospace;
+}
+[data-letra="ajuste"] { --letra-conta: "Chivo Mono", ui-monospace, Consolas, monospace; }
+.mensagem-assistente { font-family: var(--letra-resposta); }
+[data-letra="documento"] .mensagem-assistente { font-size: 1.0625rem; line-height: 1.55; }  /* serifa pede um ponto a mais */
+.memoria-calculo pre { font-family: var(--letra-conta); }
+.preco-orcamento .preco-valor { font-family: var(--letra-preco); font-weight: var(--peso-preco); }
+[data-letra="placa"] .preco-orcamento .preco-valor { letter-spacing: -0.03em; }
+
+.marca .marca-sub[hidden] { display: none; }  /* com a troca de tela, o "Equipe" do lado do nome sai */
+
+/* Visual novo. A luz âmbar (o raio de sol da marca) marca onde você está: a tela ligada na troca
+   e a conversa aberta na coluna. */
+
+/* Coluna da esquerda: cada conversa com a peça, a hora e quanto deu (ou se virou proposta) */
+[data-visual] .lateral { padding: 10px 10px 14px; }
+[data-visual] .nova-conversa { border: 1px solid var(--linha); padding: 0 14px; }
+[data-visual] .nova-conversa:hover { border-color: var(--linha-forte); }
+[data-visual] .lista-conversas li { position: relative; }
+[data-visual] .salva-abrir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  min-height: 52px;
+  padding: 7px 4px 7px 12px;
+  white-space: normal;
+}
+[data-visual] .salva-titulo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-visual] .salva-hora { align-self: baseline; font-size: 0.75rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+[data-visual] .salva-situacao {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+[data-visual] .salva-situacao.proposta { color: var(--detalhe); }
+[data-visual] .salva-situacao.falta { color: var(--erro); }
+@media (hover: hover) {  /* com mouse, o × aparece por cima do fim da linha: o nome da peça usa a largura toda */
+  [data-visual] .salva-apagar { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); background: var(--superficie); }
+}
+@media (min-width: 960px) {  /* um pouco mais larga: cabe o nome da peça e o preço */
+  [data-visual] body { padding-left: 300px; }
+  [data-visual] .lateral { width: 300px; }
+  [data-visual].lateral-recolhida body { padding-left: 0; }
+}
+[data-visual] .lista-conversas li:has([aria-current])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--detalhe);
+}
+/* pé da coluna (equipe): o nome da empresa, a troca de tela (?visual=coluna), os valores e o Sair */
+.lateral-equipe { display: grid; gap: 6px; margin-top: 12px; padding: 12px 2px 0; border-top: 1px solid var(--linha); }
+.lateral-empresa { margin: 0 8px; font-size: 0.9rem; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lateral-links { display: flex; flex-wrap: wrap; }
+.lateral-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--suave);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.lateral-link:hover { color: var(--texto); background: var(--superficie); }
+.lateral-link[href="/sair"] { margin-left: auto; }
+
+/* Troca Cliente | Equipe como a chave de modo de uma máquina: a luz acesa mostra a tela ligada
+   e a peça clara desliza para o outro lado ao trocar (View Transitions, 0,6 s). */
+[data-visual] .troca-tela {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 3px; /* sem respiro em cima e embaixo: cada lado fica com 44 px para o dedo */
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+[data-visual] .troca-tela a,
+[data-visual] .troca-tela a[aria-current="page"] {
+  position: relative;
+  z-index: 1;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+}
+[data-visual] .troca-tela a::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--linha-forte);
+}
+[data-visual] .troca-tela a[aria-current="page"]::before { background: var(--detalhe); }
+.troca-polegar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linha-forte);
+  view-transition-name: troca-polegar;
+}
+.tela-equipe .troca-polegar { transform: translateX(100%); }
+/* as palavras também ganham nome: assim passam por cima da peça enquanto ela desliza */
+[data-visual] .troca-tela a[href="/"] { view-transition-name: troca-cliente; }
+[data-visual] .troca-tela a[href="/equipe"] { view-transition-name: troca-equipe; }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: 0.6s; animation-timing-function: var(--entrada); }
+/* ?visual=coluna: a troca mora no pé da coluna; na tela do cliente, a faixa leva de volta */
+[data-visual="coluna"] .lateral-equipe .troca-tela { margin: 2px 0 4px; }
+.faixa-cliente {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 12px;
+  margin: 0;
+  padding: 4px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--detalhe) 30%, var(--linha));
+  background: color-mix(in srgb, var(--detalhe) 10%, var(--fundo));
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.faixa-cliente a { display: inline-flex; align-items: center; min-height: 44px; color: var(--detalhe); font-weight: 500; }
+
+/* Resposta com orçamento: as partes que somam o preço, alinhadas (como no protótipo G, aprovado em 09/12) */
+.partes { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; white-space: normal; }
+.partes div { display: flex; align-items: baseline; gap: 8px; }
+.partes div::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--linha-forte); transform: translateY(-4px); }
+.partes dt { color: var(--suave); }
+.partes dd { order: 2; margin: 0; font-family: var(--letra-conta); font-variant-numeric: tabular-nums lining-nums; }
+.parecido { margin: 14px 0 0; font-size: 0.875rem; line-height: 1.5; color: var(--suave); white-space: normal; }
+.parecido span { color: var(--texto); font-weight: 500; }
+.ficticio { margin: 4px 0 0; font-size: 0.8rem; color: var(--suave); white-space: normal; }
+.memoria-recolhida { padding-top: 0; }
+.memoria-recolhida summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  list-style: none;
+  cursor: pointer;
+}
+.memoria-recolhida summary::-webkit-details-marker { display: none; }
+.memoria-recolhida summary::before { content: "›" / ""; font-size: 1.1rem; line-height: 1; transition: transform 0.6s var(--entrada); }
+.memoria-recolhida[open] summary::before { transform: rotate(90deg); }
+.memoria-recolhida pre { padding-bottom: 4px; }
+/* "Aprovar e gerar proposta" é a ação principal da equipe depois da conta: botão cheio, com o visto */
+[data-visual] .aprovar > .botao-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px 0 18px;
+  border: none;
+  background: var(--texto);
+  color: var(--fundo);
+}
+[data-visual] .aprovar > .botao-secundario::before { content: "✓" / ""; font-weight: 600; }
+[data-visual] .aprovar > .botao-secundario:hover { background: #fff8ec; }
+
+/* ==== Rodada 5 (15/12/2026): três desenhos para o botão Cliente | Equipe (?troca=, chaves.js) ====
+   Escolhido: "linha", ligado por padrão no chaves.js. "seletor" e "botao" ficam guardados na chave. */
+:root[data-troca] .troca-tela { position: relative; display: flex; align-items: center; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+:root[data-troca] .troca-tela a { min-height: 44px; padding: 0 12px; border-radius: 0; color: var(--suave); background: none; box-shadow: none; }
+:root[data-troca] .troca-tela a::before { content: none; }
+:root[data-troca] .troca-tela a:hover { color: var(--texto); }
+
+/* linha: só as palavras; a tela ligada ganha um traço âmbar embaixo, como a marca de uma régua */
+:root[data-troca="linha"] .troca-tela { margin-left: 6px; padding-left: 10px; }
+:root[data-troca="linha"] .troca-tela::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--linha-forte);
+}
+/* na coluna da esquerda (?visual=coluna) não tem o nome Dust do lado: o tracinho sai */
+:root[data-troca="linha"][data-visual="coluna"] .lateral-equipe .troca-tela { margin-left: -2px; padding-left: 0; }
+:root[data-troca="linha"][data-visual="coluna"] .lateral-equipe .troca-tela::before { content: none; }
+:root[data-troca="linha"] .troca-tela a { position: relative; padding: 0 10px; }
+:root[data-troca="linha"] .troca-tela a[aria-current] { color: var(--texto); background: none; box-shadow: none; }
+:root[data-troca="linha"] .troca-tela a[aria-current]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 7px; height: 2px; border-radius: 1px; background: var(--detalhe);
+}
+
+/* seletor: uma caixa fina; a tela ligada fica preenchida em creme, com a letra escura */
+:root[data-troca="seletor"] .troca-tela { margin-left: 12px; padding: 0 3px; }
+:root[data-troca="seletor"] .troca-tela::before {
+  content: ""; position: absolute; inset: 4px 0; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--linha-forte); pointer-events: none;
+}
+:root[data-troca="seletor"] .troca-tela a { position: relative; z-index: 0; padding: 0 14px; font-weight: 500; }
+:root[data-troca="seletor"] .troca-tela a[aria-current] { color: var(--fundo); background: none; box-shadow: none; }
+:root[data-troca="seletor"] .troca-tela a[aria-current]::after {
+  content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: 8px; background: var(--texto);
+}
+
+/* botao: um botão só, que diz para onde leva ("Ver como cliente" / "Voltar para a equipe") */
+:root[data-troca="botao"] .troca-tela { margin-left: 12px; }
+:root[data-troca="botao"] .troca-tela a {
+  gap: 8px; padding: 0 16px; border-radius: 999px; color: var(--texto); box-shadow: inset 0 0 0 1px var(--linha-forte);
+}
+:root[data-troca="botao"] .troca-tela a:hover { background: var(--superficie); }
+:root[data-troca="botao"] .troca-tela a::before {
+  content: ""; display: block; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--icone-troca) center / contain no-repeat; mask: var(--icone-troca) center / contain no-repeat;
+}
+:root[data-troca="botao"] .troca-tela a[href="/"] { --icone-troca: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/></svg>"); }
+:root[data-troca="botao"] .troca-tela a[href="/equipe"] { --icone-troca: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5m6-6-6 6 6 6'/></svg>"); }
+
+/* ==== Rodada 6 (15/12/2026): a coluna da esquerda parecida com a do ChatGPT e a do Claude (?lateral=, chaves.js) ====
+   As três têm o nome Dust no alto, conversa nova e busca como linhas com ícone, uma linha por conversa e,
+   na equipe, a conta da empresa no pé (o menu tem os valores e o Sair). O que muda é o meio:
+   chatgpt, as conversas por dia; claude, as últimas propostas e uma lista só; bancada, o que falta fazer.
+   Escolhida: "claude" (15/12), ligada por padrão no chaves.js. "chatgpt", "bancada" e "antes" ficam na chave. */
+.lateral-marca, .busca-conversas, .icone-painel { display: none; }
+.lateral-meio { display: contents; }  /* sem a chave, a lista e o aviso ficam como antes */
+
+:root[data-lateral] .lateral { padding: 8px 8px 10px; }
+:root[data-lateral] .lateral-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; }
+:root[data-lateral] .lateral-marca {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--texto);
+  font-family: var(--letra-titulo);
+  font-weight: 500;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+:root[data-lateral] .fechar-lateral { grid-row: 1; grid-column: 2; }
+/* conversa nova e busca: duas linhas com ícone, do mesmo tamanho */
+:root[data-lateral] .nova-conversa,
+:root[data-lateral] .busca-conversas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  color: var(--texto);
+  font-size: 0.9rem;
+}
+:root[data-lateral] .nova-conversa { grid-row: 2; grid-column: 1 / -1; }
+:root[data-lateral] .nova-conversa:hover,
+:root[data-lateral] .busca-conversas:hover { background: var(--superficie); }
+:root[data-lateral] .busca-conversas { margin-top: 2px; cursor: text; }
+:root[data-lateral] .busca-conversas svg { flex: none; }
+:root[data-lateral] .busca-conversas:focus-within { background: var(--superficie); outline: 2px solid var(--detalhe); outline-offset: -2px; }
+.busca-conversas input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 1rem;  /* 16 px: o iPhone não dá zoom ao tocar na busca */
+}
+.busca-conversas input::placeholder { color: var(--texto); opacity: 1; }
+.busca-conversas:focus-within input::placeholder { color: var(--suave); }
+@media (pointer: fine) { .busca-conversas input { font-size: 0.9rem; } }
+
+/* o meio rola sozinho; o nome, a busca e a conta ficam parados */
+:root[data-lateral] .lateral-meio {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  margin: 4px -8px 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--linha-forte) transparent;
+}
+:root[data-lateral] .lista-conversas { margin: 0; overflow: visible; }
+:root[data-lateral] .lateral-grupo { margin: 18px 10px 4px; }
+:root[data-lateral] .lateral-vazia { margin: 14px 10px 0; }
+:root[data-lateral] .lista-conversas li { position: relative; }
+:root[data-lateral] .lista-conversas li:has([aria-current])::before { content: none; }
+:root[data-lateral] .salva-abrir {
+  display: block;
+  min-height: 40px;
+  padding: 0 10px;
+  color: var(--texto);
+  white-space: nowrap;
+}
+/* no dedo, cada conversa da lista tem 44 px de altura (a de hoje também) */
+@media (pointer: coarse) { .salva-abrir, :root[data-lateral] .salva-abrir { min-height: 44px; } }
+@media (hover: hover) {  /* com mouse, o × aparece por cima do fim da linha, num esfumado: o nome usa a largura toda */
+  :root[data-lateral] .salva-apagar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 52px;
+    height: 100%;
+    padding-left: 12px;
+    border-radius: 0 10px 10px 0;
+    background: linear-gradient(90deg, transparent, var(--superficie) 14px);
+    transform: none;
+  }
+}
+:root[data-lateral] .lateral-nota { margin: 6px 10px 0; font-size: 0.75rem; }
+
+/* pé da coluna (equipe): a conta da empresa; o menu abre para cima */
+.conta { position: relative; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--linha); }
+.conta summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.conta summary::-webkit-details-marker { display: none; }
+.conta summary:hover, .conta[open] summary { background: var(--superficie); }
+.conta summary > svg { flex: none; color: var(--suave); }
+.conta-sigla {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linha-forte);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.conta-texto { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.conta-nome { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9rem; font-weight: 500; }
+.conta-papel { font-size: 0.75rem; color: var(--suave); }
+.conta-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--superficie);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  transition: opacity 0.6s var(--entrada), translate 0.6s var(--entrada);
+}
+@starting-style { .conta[open] .conta-menu { opacity: 0; translate: 0 6px; } }
+.conta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--texto);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.conta-item:hover { background: var(--linha); }
+.conta-item::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+.conta-item[href="/empresa"] { --icone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'><path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/></svg>"); }
+.conta-item[href="/sair"] { --icone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9'/></svg>"); }
+
+/* claude: um fio do lado da coluna, o + num círculo âmbar (a luz da marca) e a sigla da empresa em creme */
+:root[data-lateral="claude"] .lateral { box-shadow: inset -1px 0 0 var(--linha); }
+:root[data-lateral="claude"] .nova-conversa { font-weight: 500; }
+:root[data-lateral="claude"] .nova-conversa svg { display: none; }
+:root[data-lateral="claude"] .nova-conversa::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0 -4px;
+  border-radius: 50%;
+  background: var(--detalhe) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317191c' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>") center / 16px no-repeat;
+  /* o âmbar cheio brilhava demais (15/12): um bronze mais calmo, o mesmo âmbar com 20% do fundo; o + segue com 5:1 */
+  background-color: color-mix(in oklch, var(--detalhe) 80%, var(--fundo));
+}
+:root[data-lateral="claude"] .salva-abrir { color: var(--suave); }
+:root[data-lateral="claude"] .salva-abrir:hover,
+:root[data-lateral="claude"] .salva-abrir[aria-current="true"] { color: var(--texto); }
+:root[data-lateral="claude"] .conta-sigla { background: var(--texto); color: var(--fundo); box-shadow: none; }
+.lateral-propostas ul { list-style: none; margin: 0; padding: 0; }
+.proposta-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--suave);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.proposta-link:hover { background: var(--superficie); color: var(--texto); }
+.proposta-numero, .proposta-valor { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.proposta-numero { color: var(--detalhe); }
+.proposta-cliente { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--texto); }
+@media (pointer: coarse) { .proposta-link { min-height: 44px; } }
+
+/* bancada: cada grupo com um ponto da cor do que falta (dado: vermelho; aprovar: azul-poeira; proposta: âmbar) */
+:root[data-lateral="bancada"] .lateral-grupo { display: flex; align-items: center; gap: 8px; }
+:root[data-lateral="bancada"] .lateral-grupo::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cor-situacao, var(--linha-forte));
+}
+.lateral-grupo[data-situacao="falta"] { --cor-situacao: var(--erro); }
+.lateral-grupo[data-situacao="orcado"] { --cor-situacao: var(--tom-claro); }
+.lateral-grupo[data-situacao="proposta"] { --cor-situacao: var(--detalhe); }
+:root[data-lateral="bancada"] .salva-abrir {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; column-gap: 10px;
+}
+:root[data-lateral="bancada"] .salva-titulo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.salva-meta { font-size: 0.8rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 960px) {
+  :root[data-lateral] body { padding-left: 280px; }
+  :root[data-lateral].lateral-recolhida body { padding-left: 0; }
+  :root[data-lateral] .lateral { width: 280px; }
+  /* no computador, o mesmo ícone de painel recolhe e traz a coluna de volta */
+  :root[data-lateral] .fechar-lateral .icone-fechar,
+  :root[data-lateral] .botao-conversas .icone-menu { display: none; }
+  :root[data-lateral] .icone-painel { display: block; }
+  /* com a coluna aberta, o nome Dust mora nela: no topo da conversa fica só a troca Cliente | Equipe */
+  :root[data-lateral]:not(.lateral-recolhida) .topo .marca { display: none; }
+  :root[data-lateral]:not(.lateral-recolhida) .topo .troca-tela { margin-left: 0; padding-left: 0; }
+  :root[data-lateral]:not(.lateral-recolhida) .topo .troca-tela::before { content: none; }
+}
+
 /* ---- Movimento: entra com calma, 0,6 s ou mais ---- */
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } }
 @keyframes respirar { 50% { opacity: 0.45; } }

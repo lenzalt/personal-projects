@@ -306,20 +306,38 @@ def _so_disse_ferro(falas_da_pessoa: str) -> bool:
             and not re.search(r"\ba[çc]o\b|fundido|nodular|cinzento", falas_da_pessoa, re.IGNORECASE))
 
 
-# Como a pessoa diz o tipo do inox; os apelidos vêm do glossário ("inox alimentício" = 304, "inox naval" = 316).
-# shortcut: uma medida igual ao tipo (ex.: chapa de 304 mm) conta como tipo dito, troque se isso acontecer de verdade.
-COMO_DIZ_O_INOX = {"304": r"\b304(?!\d)|aliment[íi]ci", "316": r"\b316(?!\d)|naval"}
+# Inox, aço e alumínio têm vários tipos, cada um com a sua barra e o seu preço: a IA não escolhe o tipo
+# pela pessoa. O inox vem antes do aço porque "aço inox 304" é inox.
+TIPOS_A_PERGUNTAR = {
+    "inox": (r"inox", "304, 316, 303, 420"),
+    "alumínio": (r"alum[íi]n", "6351, 6061, 5052"),
+    "aço": (r"(?<![a-z])a[çc]o(?![a-z])", "1020, 1045, 4140"),
+}
+# Apelidos do glossário: "inox alimentício" = 304, "inox naval" = 316, "alumínio naval" = 5052.
+APELIDOS_DO_TIPO = {"304": r"aliment[íi]ci", "316": r"naval", "5052": r"naval"}
 
 
-def _inox_que_a_pessoa_nao_disse(entrada: BaseModel, falas_da_pessoa: str) -> str | None:
-    """O inox que a IA escolheu sem a pessoa dizer o tipo (ex.: inox_304 quando ela disse só "inox")."""
+def _disse_o_tipo(letras: str, numero: str, falas_da_pessoa: str) -> bool:
+    """Se a pessoa disse o tipo: "1045" vale também em "SAE1045"; "H13" precisa da letra ("13 peças" não é H13)."""
+    # shortcut: uma medida igual ao tipo (ex.: chapa de 304 mm) conta como tipo dito, troque se isso acontecer de verdade.
+    padrao = (rf"(?<![a-z]){letras}[\s-]?{numero}" if letras else rf"(?<!\d){numero}") + r"(?!\d)"
+    if numero in APELIDOS_DO_TIPO:
+        padrao += "|" + APELIDOS_DO_TIPO[numero]
+    return bool(re.search(padrao, falas_da_pessoa, re.IGNORECASE))
+
+
+def _tipo_que_a_pessoa_nao_disse(entrada: BaseModel, falas_da_pessoa: str,
+                                 cadastro: dict[str, MaterialCadastro]) -> tuple[str, str] | None:
+    """O material e a família quando a IA pôs um tipo que a pessoa não disse (ex.: inox_304 para só "inox")."""
     materiais = [getattr(entrada, "material", None) or ""] + [m.material for m in getattr(entrada, "materiais", [])]
     for material in materiais:
-        tipos = re.findall(r"\d+", material)
-        disse = tipos and all(re.search(COMO_DIZ_O_INOX.get(t, rf"\b{t}(?!\d)"), falas_da_pessoa, re.IGNORECASE)
-                              for t in tipos)
-        if "inox" in material.lower() and not disse:
-            return material
+        nome = material.lower()
+        familia = next((f for f, (padrao, _) in TIPOS_A_PERGUNTAR.items() if re.search(padrao, nome)), None)
+        tipos = re.findall(r"([a-z]*)(\d+)", nome)  # aco_vc131 -> ("vc", "131"); inox_304 -> ("", "304")
+        if familia is None or (not tipos and material in cadastro):
+            continue  # não tem vários tipos, ou a empresa cadastrou sem o tipo (um preço só para todos)
+        if not tipos or not all(_disse_o_tipo(letras, numero, falas_da_pessoa) for letras, numero in tipos):
+            return material, familia
     return None
 
 
@@ -437,6 +455,7 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
 
     # O primeiro material é o bruto principal; é por ele que se acha trabalho parecido.
     bruto = None
+    parecidos: list[str] = []
     if entrada.materiais:
         m = entrada.materiais[0]
         bruto = {"material": m.material, "forma": m.forma,
@@ -446,10 +465,18 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
         except (OSError, ValueError) as erro:  # arquivo de propostas estragado: a conta sai sem a comparação
             print(f"[Dust AI] Não consegui ler registros/propostas.jsonl: {erro!r}")
             achados = []
-        if achados:  # só na memória (tela da equipe): a IA não vê nem mexe no preço
-            linhas = [f"• nº {p.numero:04d} ({p.data:%d/%m/%Y}): {p.item.descricao_peca}, "
-                      f"{p.item.quantidade} pç a {_brl(p.item.preco_unitario)}/pç" for p in achados]
-            memoria += "\n\nTRABALHOS PARECIDOS JÁ APROVADOS (só para comparar):\n" + "\n".join(linhas)
+        parecidos = [f"nº {p.numero:04d} ({p.data:%d/%m/%Y}): {p.item.descricao_peca}, "
+                     f"{p.item.quantidade} pç a {_brl(p.item.preco_unitario)}/pç" for p in achados]
+        if parecidos:  # só na memória (tela da equipe): a IA não vê nem mexe no preço
+            memoria += ("\n\nTRABALHOS PARECIDOS JÁ APROVADOS (só para comparar):\n"
+                        + "\n".join(f"• {linha}" for linha in parecidos))
+
+    # As partes que somam o preço, para a tela mostrar alinhadas (a proposta ignora estes campos).
+    partes = [["Material", resultado.custo_material], ["Processos", resultado.custo_processos]]
+    if resultado.custo_terceiros:
+        partes.append(["Terceiros", resultado.custo_terceiros])
+    partes += [[f"Impostos {_n(resultado.impostos_percentual)}%", resultado.valor_impostos],
+               [f"Margem {_n(resultado.margem_percentual)}%", resultado.valor_margem]]
 
     return ResultadoFerramenta(
         para_ia={
@@ -462,7 +489,8 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
         para_tela=memoria,
         orcamento={"descricao_peca": resultado.descricao_peca, "quantidade": resultado.quantidade,
                    "preco_unitario": resultado.preco_unitario, "preco_total": resultado.preco_total,
-                   "bruto": bruto},
+                   "bruto": bruto, "partes": partes, "parecidos": parecidos,
+                   "ficticio": f"{oficina.nome} · valores fictícios" if oficina.ficticio else ""},
     )
 
 
@@ -543,14 +571,18 @@ def _caso_barra(material: str, d: float, trefilada: bool) -> tuple[list[str], di
     if compra and not (compra[0] <= minimo <= compra[1]):
         linhas.append(f"  fora da faixa comum de compra (Ø{_n(compra[0])} a Ø{_n(compra[1])} mm): consultar o fornecedor")
         dados["fora_da_faixa_de_compra"] = True
+        dados["barra"] = "fora da faixa comum de compra: consultar o fornecedor"
         return linhas, dados
+    # Sem barra na tabela, o campo barra (que a IA copia na resposta) diz o que fazer.
     tabela = barras.BITOLAS.get((material, trefilada))
     if tabela is None:
         linhas.append("  bitola: confirmar com o fornecedor (não há tabela de medidas desse material)")
+        dados["barra"] = "bitola a confirmar com o fornecedor"
         return linhas, dados
     barra = barras.menor_bitola(tabela, minimo)
     if barra is None:
         linhas.append(f"  passa da maior bitola da tabela ({tabela[-1][0]}): consultar o fornecedor")
+        dados["barra"] = "maior que a tabela: consultar o fornecedor"
         return linhas, dados
     linhas.append(f"  menor barra comercial que serve: {barra[0]} (Ø{_n(barra[1])} mm)")
     dados["barra"] = f"{barra[0]} (Ø{_n(barra[1])} mm)"
@@ -586,8 +618,8 @@ def _sugerir_barra(entrada: EntradaBarra, oficina: Oficina) -> ResultadoFerramen
         para_ia["comprimento_bruto_mm"] = [c + folga[0], c + folga[1]]
     return ResultadoFerramenta(
         para_ia={**para_ia, "aviso": (
-            "Este resultado já aparece na tela. Não repita todos os números e não cite barra ou bitola "
-            "que não esteja aqui.")},
+            "Este resultado já aparece na tela. Na resposta, diga numa frase a barra que serve em cada caso, "
+            "copiando o campo barra. Não repita os outros números e não cite barra ou bitola que não esteja aqui.")},
         para_tela="\n".join(linhas),
     )
 
@@ -719,23 +751,27 @@ FERRAMENTAS_POR_TELA = {
 
 
 def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
-             falas_da_pessoa: str | None = None) -> ResultadoFerramenta:
+             falas_da_pessoa: str | None = None, com_arquivo: bool = False) -> ResultadoFerramenta:
     """Roda a ferramenta pedida pela IA. Erro vira mensagem para a IA corrigir ou perguntar.
 
     falas_da_pessoa: tudo o que a pessoa escreveu na conversa. Quando vem, a calculadora
-    recusa valores (hora, preço do kg, margem...) que a pessoa não disse."""
+    recusa valores (hora, preço do kg, margem...) e tipos de material que a pessoa não disse.
+    com_arquivo: a conversa tem desenho ou foto; aí o tipo do material pode ter vindo do arquivo."""
     ferramenta = next((f for f in FERRAMENTAS if f.nome == nome), None)
     if ferramenta is None:
         return ResultadoFerramenta(para_ia={"erro": f"Ferramenta desconhecida: {nome}"})
     try:
         entrada = ferramenta.entrada.model_validate(argumentos)
         if falas_da_pessoa is not None and _so_disse_ferro(falas_da_pessoa):
-            raise ValueError("A pessoa disse só \"ferro\". Não calcule: pergunte se é aço carbono "
-                             "(ex.: 1020) ou ferro fundido, porque o peso muda.")
-        if falas_da_pessoa is not None and (inox := _inox_que_a_pessoa_nao_disse(entrada, falas_da_pessoa)):
-            raise ValueError(f"Você usou {inox!r}, mas a pessoa não disse esse tipo de inox. Use o que ela disse, "
-                             "sem trocar por um parecido. Se ela disse só \"inox\", pergunte qual (304, 316, 303, "
-                             "420...) antes de calcular: o peso, a barra e o preço mudam.")
+            raise ValueError("A pessoa disse só \"ferro\". Não calcule: pergunte se é aço (qual: 1020, 1045...) "
+                             "ou ferro fundido, porque o peso e o preço mudam.")
+        if (falas_da_pessoa is not None and not com_arquivo
+                and (escolhido := _tipo_que_a_pessoa_nao_disse(entrada, falas_da_pessoa, oficina.materiais))):
+            material, familia = escolhido
+            raise ValueError(
+                f"Você usou {material!r}, mas a pessoa não disse esse tipo de {familia}. Use o que ela disse, sem "
+                f"trocar por um parecido. Se ela disse só \"{familia}\", pergunte qual "
+                f"({TIPOS_A_PERGUNTAR[familia][1]}...) antes de calcular: o peso, a barra e o preço podem mudar.")
         if falas_da_pessoa is not None and isinstance(entrada, EntradaOrcamento):
             _conferir_valores_ditos(entrada, falas_da_pessoa)
         return ferramenta.funcao(entrada, oficina)

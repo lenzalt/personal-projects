@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/tema.css">
   <link rel="stylesheet" href="/static/estilo.css">
   <script>
     // Tom quente é o padrão (escolhido em 09/12/2026). ?tom=frio mostra o tom antigo (e lembra); ?tom=quente volta.
@@ -81,6 +82,23 @@
       <button type="button" class="conta-item" data-acao="apagar">Apagar</button>
     </div>
     <p class="lateral-nota">Ficam salvas só neste navegador, sem as fotos e PDFs.</p>
+    <!-- Aparência (18/12/2026): Claro ou Escuro, como no celular; o chat.js marca a escolha, troca e guarda -->
+    <fieldset class="tema">
+      <legend class="so-leitor">Aparência</legend>
+      <label><input type="radio" name="tema" value="claro" class="so-leitor">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6"
+                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Claro</label>
+      <label><input type="radio" name="tema" value="escuro" class="so-leitor">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linejoin="round"/>
+        </svg>
+        Escuro</label>
+    </fieldset>
   </nav>
   <button type="button" class="fundo-lateral" id="fundo-lateral" tabindex="-1" aria-hidden="true"></button>
 

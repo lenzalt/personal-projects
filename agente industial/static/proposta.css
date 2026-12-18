@@ -2,18 +2,29 @@
   Proposta comercial: documento que a oficina manda ao cliente.
   Sóbrio de propósito: é papel da oficina, não da Dust AI. Feito para A4 (Salvar em PDF)
   e para ler no celular.
+  Na tela, a folha acompanha o tema da Dust (tema.css, desde 18/12/2026): escura no escuro, clara no claro.
+  No papel (impressão e PDF), é sempre folha branca com letra preta: é o que o cliente recebe.
 */
 
 * { box-sizing: border-box; }
 
 body {
+  --mesa: var(--fundo);       /* em volta da folha */
+  --papel: var(--elevado);    /* a folha */
+  --tinta: var(--texto);
+  --tinta-suave: var(--suave);
+  --regua: var(--linha);
+  --regua-fraca: color-mix(in srgb, var(--linha) 55%, var(--papel));
+  --aviso-borda: color-mix(in srgb, var(--detalhe) 55%, var(--linha));
+  --aviso-fundo: color-mix(in srgb, var(--detalhe) 10%, var(--papel));
   margin: 0;
-  background: #ececea;
-  color: #1d1d1b;
+  background: var(--mesa);
+  color: var(--tinta);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
+:focus-visible { outline: 2px solid var(--detalhe); outline-offset: 2px; }
 
 /* Barra do alto (só na tela): volta para a Dust e, na proposta, para o arquivo de propostas */
 .navegacao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; max-width: 760px; margin: 0 auto; padding: 8px 12px 0; }
@@ -23,68 +34,69 @@ body {
   gap: 6px;
   min-height: 44px;
   padding: 0 4px;
-  color: #2f4858;
+  color: var(--tinta);
   font-weight: 600;
   text-decoration: none;
 }
 .navegacao a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.navegacao a:focus-visible { outline: 3px solid #4a90c2; outline-offset: 2px; border-radius: 4px; }
+.navegacao a:focus-visible { border-radius: 4px; }
 
 .acoes { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
-.acoes p { max-width: 520px; margin: 0; font-size: 0.875rem; line-height: 1.45; color: #444; }
+.acoes p { max-width: 520px; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--tinta-suave); }
 .acoes button {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 22px;
   border: none;
-  border-radius: 8px;
-  background: #2f4858;
-  color: #fff;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--mesa);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
-.acoes button:focus-visible { outline: 3px solid #4a90c2; outline-offset: 2px; }
+.acoes button:hover { background: var(--realce); }
 
 .folha {
   max-width: 760px;
   margin: 0 auto 32px;
   padding: 40px 48px;
-  background: #fff;
+  border: 1px solid var(--regua);
+  background: var(--papel);
 }
 
 .aviso-ficticio {
   margin: 0 0 24px;
   padding: 8px 12px;
-  border: 1px solid #c9a227;
-  background: #fbf6e6;
+  border: 1px solid var(--aviso-borda);
+  background: var(--aviso-fundo);
   font-size: 0.9rem;
 }
 
-header { padding-bottom: 20px; border-bottom: 2px solid #1d1d1b; }
+header { padding-bottom: 20px; border-bottom: 2px solid var(--tinta); }
 .oficina { margin: 0; font-size: 1.25rem; font-weight: 700; }
 h1 { margin: 16px 0 0; font-size: 1.05rem; font-weight: 600; }
-.numero { font-variant-numeric: tabular-nums; color: #5f5f5a; font-weight: 400; }
-.data { margin: 2px 0 0; color: #5f5f5a; font-variant-numeric: tabular-nums; }
+.numero { font-variant-numeric: tabular-nums; color: var(--tinta-suave); font-weight: 400; }
+.data { margin: 2px 0 0; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 .cliente { margin: 12px 0 0; }
-.cliente span { color: #5f5f5a; margin-right: 6px; }
+.cliente span { color: var(--tinta-suave); margin-right: 6px; }
 
 section { margin-top: 28px; }
 h2 {
   margin: 0 0 8px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #5f5f5a;
+  color: var(--tinta-suave);
 }
 
 table { width: 100%; border-collapse: collapse; }
 th {
   padding: 6px 8px 6px 0;
-  border-bottom: 1px solid #d9d9d4;
+  border-bottom: 1px solid var(--regua);
   text-align: left;
   font-size: 0.85rem;
   font-weight: 600;
 }
-td { padding: 10px 8px 10px 0; border-bottom: 1px solid #d9d9d4; vertical-align: top; }
+td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--regua); vertical-align: top; }
 .num, th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 th:last-child, td:last-child { padding-right: 0; }
 
@@ -96,47 +108,57 @@ th:last-child, td:last-child { padding-right: 0; }
   font-size: 1.05rem;
 }
 .total strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-.nota { margin: 4px 0 0; color: #5f5f5a; font-size: 0.85rem; }
+.nota { margin: 4px 0 0; color: var(--tinta-suave); font-size: 0.85rem; }
 
 dl { margin: 0; }
-dl div { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid #ececea; }
-dt { color: #5f5f5a; }
+dl div { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--regua-fraca); }
+dt { color: var(--tinta-suave); }
 dd { margin: 0; }
 
-/* Todas as propostas (/propostas): a linha inteira abre a proposta */
+/* Todas as propostas (/propostas?estilo=papel, a 1ª versão, guardada): a linha inteira abre a proposta */
 .folha:has(.arquivo, .vazio) { margin-top: 8px; }
 .arquivo th, .arquivo td { text-align: left; }
 .arquivo .num { text-align: right; }
 @media (min-width: 561px) { .arquivo th:not(:last-child), .arquivo td:not(:last-child) { padding-right: 16px; } }
 .arquivo .quando { text-align: left; }
 .arquivo tbody tr { position: relative; }
-.arquivo tbody tr:hover { background: #f6f6f3; }
+.arquivo tbody tr:hover { background: var(--superficie); }
 .numero-proposta { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .numero-proposta a { color: inherit; font-weight: 600; text-decoration: none; }
 .numero-proposta a::after { content: ""; position: absolute; inset: 0; }  /* o clique vale na linha toda */
 .numero-proposta a:focus-visible { outline: none; }
-.arquivo tbody tr:has(a:focus-visible) { outline: 3px solid #4a90c2; outline-offset: -3px; }
-.peca { color: #5f5f5a; }
-.vazio { margin: 0; color: #5f5f5a; }
+.arquivo tbody tr:has(a:focus-visible) { outline: 2px solid var(--detalhe); outline-offset: -2px; }
+.peca { color: var(--tinta-suave); }
+.vazio { margin: 0; color: var(--tinta-suave); }
 
 /* Celular: a tabela vira uma lista, cada valor com o seu rótulo */
 @media (max-width: 560px) {
-  .folha { padding: 24px 20px; }
+  .folha { padding: 24px 20px; border-width: 1px 0; }
   thead { display: none; }
   table, tbody, tr, td { display: block; }
   td { border: none; padding: 2px 0; }
   td:first-child { font-weight: 600; padding-bottom: 6px; }
   td.num { display: flex; justify-content: space-between; }
-  td.num::before { content: attr(data-rotulo); color: #5f5f5a; }
-  tr { border-bottom: 1px solid #d9d9d4; padding-bottom: 8px; }
+  td.num::before { content: attr(data-rotulo); color: var(--tinta-suave); }
+  tr { border-bottom: 1px solid var(--regua); padding-bottom: 8px; }
   dl div { grid-template-columns: 1fr; gap: 0; }
 }
 
-/* Impressão e PDF: só a folha, em A4 */
+/* Impressão e PDF: só a folha, em A4, sempre branca com letra preta (seja qual for o tema da tela) */
 @page { size: A4; margin: 18mm; }
 @media print {
-  body { background: #fff; font-size: 11pt; }
+  body {
+    --mesa: #fff;
+    --papel: #fff;
+    --tinta: #1d1d1b;
+    --tinta-suave: #5f5f5a;
+    --regua: #d9d9d4;
+    --regua-fraca: #ececea;
+    --aviso-borda: #c9a227;
+    --aviso-fundo: #fbf6e6;
+    font-size: 11pt;
+  }
   .acoes, .navegacao { display: none; }
-  .folha { max-width: none; margin: 0; padding: 0; }
+  .folha { max-width: none; margin: 0; padding: 0; border: none; }
   .aviso-ficticio { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

@@ -1,0 +1,105 @@
+/*
+  As cores da Dust nos dois temas (18/12/2026). Toda página carrega este arquivo antes do seu CSS.
+  Escuro: o de sempre, a identidade "Raio de luz" (09/12). Claro: escolhido no Escuro | Claro do pé
+  da coluna (chat.js) ou com ?tema=claro; fica lembrado neste navegador, e o chaves.js põe
+  data-tema="claro" no <html> antes de desenhar a página.
+  O claro é o "papel", escolhido em 18/12. As outras duas direções ficam guardadas na chave
+  (?claro=aluminio | branco, chaves.js; ?claro=papel volta ao escolhido). Comparação: /static/direcoes/claro.html
+*/
+
+:root {
+  color-scheme: dark;
+  --fundo: #17191c;
+  --lateral: #121417;       /* um tom abaixo do fundo: separa a coluna das conversas sem precisar de linha */
+  --superficie: #20242a;    /* fundo do que está sob o mouse e de blocos pequenos */
+  --elevado: #20242a;       /* o que fica por cima: a caixa de escrever, os menus, a folha da proposta */
+  --linha: #2e343c;
+  --linha-forte: #46505c;
+  --texto: #ede6db;         /* branco levemente quente */
+  --suave: #a29b91;
+  --tom: #243344;           /* azul-poeira escuro: balão da pessoa */
+  --tom-claro: #a9c0d8;     /* azul-poeira claro: detalhes e links */
+  --detalhe: #d2a35f;       /* âmbar discreto, só nos detalhes: cursor, foco, seleção, memória */
+  --preco: #e6e3de;         /* o preço final, num branco mais neutro (17/12) */
+  --realce: #fff8ec;        /* botão cheio (Aprovar) com o mouse em cima */
+  --poeira: 236, 214, 178;  /* cor de raio de sol: partículas, raio e poeira do logo (r, g, b) */
+  --poeira-forca: 1;        /* quanto as partículas aparecem */
+  --luz: var(--poeira);    /* a faixa de luz da tela vazia (r, g, b) e a força dela */
+  --luz-forca: 0.075;
+  --erro: #f0a3a3;
+  --erro-fundo: #3a2326;
+  --ok: #a6d3b0;
+  --veu: rgb(0 0 0 / 0.55);          /* atrás da gaveta do celular */
+  --sombra: rgb(0 0 0 / 0.5);        /* menus */
+  --sombra-caixa: rgb(0 0 0 / 0.6);  /* caixa de escrever */
+}
+
+/* Claro, direção "papel" (a escolhida, 18/12): creme, como a folha da proposta e o papel de desenho técnico.
+   É o escuro de cabeça para baixo: a letra creme vira papel creme, e o âmbar e o azul-poeira ficam. */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #f6f3ed;
+  --lateral: #eee9e0;
+  --superficie: #e5dfd4;
+  --elevado: #fffdf9;
+  --linha: #e2dccf;
+  --linha-forte: #b9af9e;
+  --texto: #26221d;
+  --suave: #655d52;
+  --tom: #e1e8ef;
+  --tom-claro: #345878;
+  --detalhe: #85540f;       /* o mesmo âmbar, mais escuro: o claro sumiria no papel */
+  --preco: #1f1c18;
+  --realce: #000;
+  --poeira: 150, 104, 36;   /* de dia o pó aparece escuro: dourado queimado, mais fraco */
+  --poeira-forca: 0.5;
+  --luz: 226, 170, 80;     /* a luz vira uma faixa dourada bem fraquinha */
+  --luz-forca: 0.12;
+  --erro: #b42318;
+  --erro-fundo: #fbe9e6;
+  --ok: #1d6b3f;
+  --veu: rgb(20 18 15 / 0.32);
+  --sombra: rgb(40 30 15 / 0.14);
+  --sombra-caixa: rgb(40 30 15 / 0.12);
+}
+
+/* Guardada (?claro=aluminio): cinza frio de chapa, com os blocos brancos por cima */
+:root[data-tema="claro"][data-claro="aluminio"] {
+  --fundo: #eceff2;
+  --lateral: #e2e6ea;
+  --superficie: #d8dde3;
+  --elevado: #fff;
+  --linha: #d1d7de;
+  --linha-forte: #a9b2bd;
+  --texto: #1b2026;
+  --suave: #525c67;
+  --tom: #d6e1ed;
+  --tom-claro: #2b5580;
+  --preco: #15191e;
+  --poeira: 70, 92, 120;    /* pó de metal, azulado */
+  --luz: 255, 255, 255;    /* a luz clareia a chapa */
+  --luz-forca: 0.6;
+  --sombra: rgb(20 30 45 / 0.14);
+  --sombra-caixa: rgb(20 30 45 / 0.12);
+}
+
+/* Guardada (?claro=branco): branco limpo, como o ChatGPT e o Claude de dia; o balão da pessoa fica cinza */
+:root[data-tema="claro"][data-claro="branco"] {
+  --fundo: #fff;
+  --lateral: #f7f7f5;
+  --superficie: #ededea;
+  --elevado: #fff;
+  --linha: #e5e5e1;
+  --linha-forte: #c4c4be;
+  --texto: #1c1c1a;
+  --suave: #62625c;
+  --tom: #f0efec;
+  --tom-claro: #335a80;
+  --preco: #161614;
+  --poeira: 184, 134, 52;   /* pó dourado */
+  --poeira-forca: 0.6;
+  --luz: 240, 184, 90;
+  --luz-forca: 0.1;
+  --sombra: rgb(0 0 0 / 0.12);
+  --sombra-caixa: rgb(0 0 0 / 0.1);
+}

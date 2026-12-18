@@ -2,22 +2,11 @@
   Dust AI: identidade "Raio de luz" (escolhida em 09/12/2026, direção G).
   Escuro e seco, grafite com azul-poeira. Newsreader (com serifa) no nome, no título e no preço;
   Figtree no resto. A poeira da tela vazia é desenhada por poeira.js.
+  As cores (o escuro e o claro) ficam em tema.css, carregado antes deste arquivo.
   Celular primeiro (390 px). Protótipos e direções recusadas: static/direcoes/.
 */
 
 :root {
-  --fundo: #17191c;
-  --superficie: #20242a;
-  --linha: #2e343c;
-  --linha-forte: #46505c;
-  --texto: #ede6db;         /* branco levemente quente */
-  --suave: #a29b91;
-  --tom: #243344;          /* azul-poeira escuro: balão da pessoa */
-  --tom-claro: #a9c0d8;    /* azul-poeira claro: detalhes e links */
-  --detalhe: #d2a35f;      /* âmbar discreto, só nos detalhes: cursor, foco, seleção, memória */
-  --poeira: 236, 214, 178;  /* cor de raio de sol: partículas, raio e poeira do logo (r, g, b) */
-  --erro: #f0a3a3;
-  --erro-fundo: #3a2326;
   --letra: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --letra-titulo: "Newsreader", Georgia, serif;
   --entrada: cubic-bezier(0.16, 1, 0.3, 1); /* expo: começa rápido e assenta devagar */
@@ -25,7 +14,7 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: dark; height: 100%; }
+html { height: 100%; }
 
 /* Tom frio (o anterior), guardado para comparar: ?tom=frio */
 [data-tom="frio"] {
@@ -170,7 +159,7 @@ button { cursor: pointer; }
   display: flex;
   flex-direction: column;
   padding: 8px 8px 16px;
-  background: #121417;  /* um tom abaixo do fundo: separa a lista da conversa sem precisar de linha */
+  background: var(--lateral);
   transform: translateX(-100%);
   visibility: hidden;
   transition: transform 0.6s var(--entrada), visibility 0s 0.6s;  /* some só depois de deslizar */
@@ -182,7 +171,7 @@ button { cursor: pointer; }
   inset: 0;
   z-index: 15;
   border: none;
-  background: rgb(0 0 0 / 0.55);
+  background: var(--veu);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s var(--entrada);
@@ -267,9 +256,9 @@ button { cursor: pointer; }
   padding: 6px;
   border: 1px solid var(--linha);
   border-radius: 12px;
-  background: var(--superficie);
+  background: var(--elevado);
   color: var(--texto);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  box-shadow: 0 12px 32px var(--sombra);
   transition: opacity 0.6s var(--entrada), translate 0.6s var(--entrada);
 }
 .menu-conversa:popover-open { display: grid; }
@@ -339,7 +328,7 @@ button { cursor: pointer; }
   padding: 0 16px;
   border: 1px solid var(--linha);
   border-radius: 999px;
-  background: rgb(23 25 28 / 0.6);
+  background: color-mix(in srgb, var(--fundo) 60%, transparent);
   color: var(--suave);
   font-size: 0.9rem;
 }
@@ -454,8 +443,8 @@ button { cursor: pointer; }
   padding: 10px 10px 8px 16px;
   border: 1px solid var(--linha);
   border-radius: 26px;
-  background: var(--superficie);
-  box-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6); /* descola a caixa do fundo com poeira */
+  background: var(--elevado);
+  box-shadow: 0 10px 40px -12px var(--sombra-caixa); /* descola a caixa do fundo com poeira */
 }
 .composicao:focus-within { border-color: var(--linha-forte); }
 [data-estado="conversa"] .composicao { margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -485,7 +474,7 @@ button { cursor: pointer; }
   border-radius: 999px;
 }
 .botao-anexar { background: none; color: var(--suave); }
-.botao-anexar:hover { background: rgb(255 255 255 / 0.05); color: var(--texto); }
+.botao-anexar:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); color: var(--texto); }
 .botao-anexar:disabled { opacity: 0.4; cursor: not-allowed; }
 .botao-mandar { background: var(--texto); color: var(--fundo); }
 .botao-mandar:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -524,7 +513,7 @@ button { cursor: pointer; }
 .anexos-balao img { max-width: 100%; max-height: 240px; border-radius: 10px; display: block; }
 .anexo-pdf {
   padding: 6px 10px;
-  border: 1px solid rgb(255 255 255 / 0.25);
+  border: 1px solid color-mix(in srgb, var(--texto) 25%, transparent);
   border-radius: 8px;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
@@ -554,7 +543,7 @@ button { cursor: pointer; }
   background: var(--fundo);
   color: var(--texto);
 }
-.campo-proposta input::placeholder, .campo-proposta textarea::placeholder { color: #6b727c; }
+.campo-proposta input::placeholder, .campo-proposta textarea::placeholder { color: var(--suave); }  /* como na caixa de escrever */
 .campo-proposta [aria-invalid="true"] { border: 2px solid var(--erro); }
 .botoes-proposta { display: flex; gap: 8px; flex-wrap: wrap; }
 .proposta-pronta { margin: 0; }
@@ -772,7 +761,7 @@ button { cursor: pointer; }
   color: var(--fundo);
 }
 [data-rodada4] .aprovar > .botao-secundario::before { content: "✓" / ""; font-weight: 600; }
-[data-rodada4] .aprovar > .botao-secundario:hover { background: #fff8ec; }
+[data-rodada4] .aprovar > .botao-secundario:hover { background: var(--realce); }
 
 /* ==== Rodada 5 (15/12/2026): três desenhos para o botão Cliente | Equipe (?troca=, chaves.js) ====
    Escolhido: "linha", ligado por padrão no chaves.js. "seletor" e "botao" ficam guardados na chave. */
@@ -958,8 +947,8 @@ button { cursor: pointer; }
   display: grid;
   padding: 6px;
   border-radius: 12px;
-  background: var(--superficie);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  background: var(--elevado);
+  box-shadow: 0 12px 32px var(--sombra);
   transition: opacity 0.6s var(--entrada), translate 0.6s var(--entrada);
 }
 @starting-style { .conta[open] .conta-menu { opacity: 0; translate: 0 6px; } }
@@ -1001,7 +990,11 @@ button { cursor: pointer; }
   /* o âmbar cheio chamava atenção demais (16/12, opção A): fundo âmbar bem fraquinho e o + em âmbar.
      Guardadas: ?mais=cheio (o âmbar cheio do começo) */
   background: #2a241c url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d2a35f' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>") center / 16px no-repeat;
-  background-color: color-mix(in oklch, var(--detalhe) 22%, #121417);
+  background-color: color-mix(in oklch, var(--detalhe) 22%, var(--lateral));
+}
+/* no claro, o + vem no âmbar escuro do tema (o desenho é o mesmo) */
+:root[data-tema="claro"][data-lateral="claude"] .nova-conversa::before {
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2385540f' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>");
 }
 :root[data-lateral="claude"][data-mais="cheio"] .nova-conversa::before {
   background: var(--detalhe) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317191c' stroke-width='2.4' stroke-linecap='round'><path d='M12 6.5v11M6.5 12h11'/></svg>") center / 16px no-repeat;
@@ -1078,7 +1071,7 @@ button { cursor: pointer; }
   font-size: 2rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #e6e3de;
+  color: var(--preco);
   font-variant-numeric: tabular-nums lining-nums;
 }
 /* nota: uma linha de total, como numa nota fiscal: a peça à esquerda, o total à direita */
@@ -1099,11 +1092,37 @@ button { cursor: pointer; }
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #e6e3de;
+  color: var(--preco);
   font-variant-numeric: tabular-nums lining-nums;
 }
 /* cinza: o jeito de hoje, só que menor e num cinza claro */
 :root[data-preco="cinza"] .preco-orcamento .preco-valor { font-size: 2.1rem; color: #d9d6d0; }
+
+/* ---- Aparência (18/12/2026): Claro | Escuro no pé da coluna, como no celular. As cores estão em tema.css;
+   o chat.js marca a opção, troca o tema (a tela passa de um para o outro em 0,6 s) e guarda a escolha. ---- */
+.tema {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 10px 2px 0;
+  padding: 3px;  /* a opção marcada fica solta dentro da caixa, sem encostar na borda */
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+}
+.tema label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 11px;
+  color: var(--suave);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.tema label:hover { color: var(--texto); }
+.tema label:has(:checked) { color: var(--texto); background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linha-forte); }
+.tema label:has(:focus-visible) { outline: 2px solid var(--detalhe); outline-offset: -2px; }
+.tema svg { flex: none; }
 
 /* ---- Movimento: entra com calma, 0,6 s ou mais ---- */
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } }

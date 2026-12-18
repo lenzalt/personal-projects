@@ -139,6 +139,14 @@ def _e(texto: str) -> str:
     return escape(texto).replace("\n", "<br>")  # tudo que veio de pessoas é escapado
 
 
+# As páginas com a folha: as cores do tema da Dust na tela (tema.css e chaves.js, que lê a escolha
+# Claro | Escuro); proposta.css deixa a folha sempre branca na impressão e no PDF
+_CABECA_FOLHA = """<meta name="theme-color" content="#17191c">
+<link rel="stylesheet" href="/static/tema.css">
+<link rel="stylesheet" href="/static/proposta.css">
+<script src="/static/chaves.js"></script>"""
+
+
 # No alto da folha, só na tela (some ao imprimir): volta para a Dust e para o arquivo de propostas
 _NAVEGACAO = """<nav class="navegacao" aria-label="Voltar">
   <a href="/equipe"><span aria-hidden="true">←</span> Voltar para a Dust</a>
@@ -175,6 +183,7 @@ def pagina_lista(todas: list[Proposta], oficina: str, papel: bool = False) -> st
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/tema.css">
   <link rel="stylesheet" href="/static/oficina.css">
   <script src="/static/chaves.js"></script>
   <script src="/static/marca.js" defer></script>
@@ -224,7 +233,7 @@ def _lista_papel(ordem: list[Proposta], oficina: str, contagem: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Propostas · {_e(oficina)}</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/proposta.css">
+{_CABECA_FOLHA}
 </head>
 <body>
 {_NAVEGACAO.format(extra='')}
@@ -264,7 +273,7 @@ def pagina(p: Proposta) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proposta nº {p.numero:04d} · {e(p.oficina)}</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/proposta.css">
+{_CABECA_FOLHA}
 </head>
 <body>
 {_NAVEGACAO.format(extra='<a href="/propostas">Todas as propostas</a>')}

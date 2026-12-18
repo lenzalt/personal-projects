@@ -11,7 +11,16 @@
 
   const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
-  const COR = getComputedStyle(raiz).getPropertyValue("--poeira").trim() || "200, 214, 230";
+  // as cores vêm do tema (tema.css): no claro, o pó é dourado e mais fraco e a luz vira uma faixa dourada
+  let COR, LUZ, FORCA_LUZ, FORCA;
+  function lerCores() {
+    const ler = (nome) => getComputedStyle(raiz).getPropertyValue(nome).trim();
+    COR = ler("--poeira") || "200, 214, 230";
+    LUZ = ler("--luz") || COR;
+    FORCA_LUZ = parseFloat(ler("--luz-forca")) || 0.075;
+    FORCA = parseFloat(ler("--poeira-forca")) || 1;
+  }
+  lerCores();
   const RAIO = { dx: 1, dy: 1.5, inicioX: 0.12 }; // direção do raio (de cima à esquerda para baixo)
   let largura, altura, meio, particulas = [];
   let rodando = false;
@@ -49,9 +58,9 @@
     ctx.translate(largura * RAIO.inicioX, 0);
     ctx.rotate(Math.atan2(RAIO.dy, RAIO.dx));
     const grad = ctx.createLinearGradient(0, -meio, 0, meio);
-    grad.addColorStop(0, `rgba(${COR}, 0)`);
-    grad.addColorStop(0.5, `rgba(${COR}, 0.075)`);
-    grad.addColorStop(1, `rgba(${COR}, 0)`);
+    grad.addColorStop(0, `rgba(${LUZ}, 0)`);
+    grad.addColorStop(0.5, `rgba(${LUZ}, ${FORCA_LUZ})`);
+    grad.addColorStop(1, `rgba(${LUZ}, 0)`);
     ctx.fillStyle = grad;
     ctx.fillRect(-100, -meio, Math.hypot(largura, altura) * 1.5, meio * 2);
     ctx.restore();
@@ -74,7 +83,7 @@
         if (p.y < -4) p.y = altura + 4;
         if (p.y > altura + 4) p.y = -4;
       }
-      const alfa = p.a * luz(p.x, p.y);
+      const alfa = p.a * luz(p.x, p.y) * FORCA;
       if (alfa < 0.01) continue;
       ctx.fillStyle = `rgba(${COR}, ${alfa.toFixed(3)})`;
       ctx.beginPath();
@@ -97,5 +106,8 @@
   addEventListener("resize", () => { medir(); if (parado) ligar(); });
   // "Nova conversa" volta para a tela vazia: a poeira volta junto
   new MutationObserver(ligar).observe(raiz, { attributes: true, attributeFilter: ["data-estado"] });
+  // trocou o tema (Claro | Escuro): o próximo quadro já sai na cor nova; parada, desenha de novo
+  new MutationObserver(() => { lerCores(); if (parado) ligar(); })
+    .observe(raiz, { attributes: true, attributeFilter: ["data-tema", "data-claro"] });
   ligar();
 })();

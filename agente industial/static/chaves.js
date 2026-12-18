@@ -13,8 +13,12 @@
   ?rodada4=antes   as peças da rodada 4 que ele escolheu em 18/12 (as partes do preço, a memória recolhida,
                    o Aprovar cheio e o Voltar redondo) ficam ligadas sem chave; "antes" volta ao de antes.
                    Comparação: /static/direcoes/rodada4.html
+  ?tema=claro | escuro   o tema (18/12): sem escolha, o escuro de sempre. O Claro | Escuro do pé da coluna
+                         (chat.js) grava a mesma escolha. Cores: tema.css
+  ?claro=aluminio | branco   as direções do claro que não foram escolhidas. Sem chave fica o "papel",
+                             o escolhido em 18/12 ("papel" volta a ele). Comparação: /static/direcoes/claro.html
   ?visual=hoje e ?letra=hoje voltam ao de hoje. A escolha fica lembrada neste navegador.
-  Carrega no <head>, antes de desenhar a página: o chat, a página da empresa e a de entrar usam.
+  Carrega no <head>, antes de desenhar a página: o chat, a empresa, a de entrar e as propostas usam.
 */
 (function () {
   // O botão Cliente | Equipe e a coluna da esquerda escolhidos em 15/12/2026: valem mesmo se o resto falhar
@@ -37,6 +41,11 @@
     escolha("mais", ["cheio"]);  // o + da conversa nova: sem chave, o âmbar fraquinho (16/12)
     escolha("preco", ["menor", "nota", "cinza", "hoje"]);  // o preço final do orçamento (rodada 7, 17/12)
     escolha("rodada4", ["sim", "antes"]);
+    escolha("tema", ["claro"]);  // "escuro" fica gravado, mas é o padrão: não precisa de marca
+    escolha("claro", ["papel", "aluminio", "branco"]);
+    // a barra do navegador do celular na cor do fundo do tema (o script só roda depois que o CSS chegou)
+    const barra = document.querySelector('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(raiz).getPropertyValue("--fundo").trim() || barra.content;
     // "antes": sem desenho novo, ficam as abas (ou a chave de ontem, com ?visual=) e a coluna de antes
     if (raiz.dataset.troca === "antes") delete raiz.dataset.troca;
     if (raiz.dataset.lateral === "antes") delete raiz.dataset.lateral;

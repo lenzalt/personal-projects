@@ -61,7 +61,7 @@
     const c = camada.getContext("2d");
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.font = fonte;
-    c.fillStyle = cor("--texto", "#ede6db");
+    c.fillStyle = fundo ? "#ede6db" : cor("--texto", "#ede6db");  // o ícone da aba é sempre creme no grafite, nos dois temas
     c.fillText(texto, x0Texto, base);
     const graos = [];
     if (esfarelar) {

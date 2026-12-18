@@ -1048,6 +1048,26 @@ document.addEventListener("keydown", (evento) => {
 });
 mostrarSalvas();
 
+// Aparência, no pé da coluna: Claro ou Escuro, como no celular (18/12/2026). A escolha fica lembrada neste
+// navegador e vale em todas as páginas (o chaves.js lê antes de desenhar cada uma). Cores: tema.css
+for (const opcao of document.querySelectorAll('.tema input[name="tema"]')) {
+  opcao.checked = (opcao.value === "claro") === (document.documentElement.dataset.tema === "claro");
+  opcao.addEventListener("change", () => {
+    // só a janela principal grava: as comparações lado a lado (iframes) não mudam a escolha
+    try { if (window.top === window) localStorage.setItem("dust-tema", opcao.value); } catch { /* vale até fechar */ }
+    const trocar = () => {
+      if (opcao.value === "claro") document.documentElement.dataset.tema = "claro";
+      else delete document.documentElement.dataset.tema;
+      const barra = document.querySelector('meta[name="theme-color"]');
+      if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue("--fundo").trim();
+    };
+    // a tela inteira passa de um tema para o outro em 0,6 s; quem desliga as animações vê a troca na hora
+    if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.startViewTransition(trocar);
+    } else trocar();
+  });
+}
+
 // ?lateral=claude, na equipe: as 5 propostas aprovadas mais novas no alto da coluna; cada uma abre a sua página
 if (lateralNova === "claude" && tela === "equipe") {
   fetch("/api/propostas").then((r) => r.ok ? r.json() : null).then((lista) => {

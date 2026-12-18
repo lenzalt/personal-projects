@@ -2,18 +2,21 @@
 Propostas: o orçamento que a equipe aprovou, pronto para mandar ao cliente.
 
 Fluxo: a calculadora faz a conta -> a equipe confere e clica em "Aprovar e gerar proposta"
--> a proposta ganha um número, fica guardada em registros/propostas.jsonl (só neste
-computador, fora do GitHub) e abre numa página própria, que o navegador salva em PDF.
+-> o servidor confere o carimbo (o preço é o que a calculadora fez) -> a proposta ganha um
+número, fica guardada em registros/propostas.jsonl (só neste computador, fora do GitHub) e abre
+numa página própria, que o navegador salva em PDF.
 
 A proposta mostra só o preço de venda: custo, margem e hora-máquina são da oficina.
 """
 
+import hmac
 import json
+import secrets
 from datetime import date
 from html import escape
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from calculos.cadastro import Oficina
 from calculos.orcamento import _brl
@@ -37,6 +40,31 @@ class ItemProposta(BaseModel):
     preco_unitario: float = Field(ge=0)
     preco_total: float = Field(ge=0)
     bruto: BrutoProposta | None = None  # propostas antigas não têm
+    # o carimbo do servidor (carimbo(), abaixo): volta do navegador ao aprovar e não vai para o arquivo
+    assinatura: str = Field(default="", max_length=64, exclude=True)
+
+
+def _chave_do_carimbo() -> bytes:
+    """Sorteada no primeiro orçamento e guardada ao lado das propostas (registros/, fora do GitHub).
+    Só este computador sabe a chave: nem quem tem a senha da equipe consegue fazer um carimbo."""
+    arquivo = ARQUIVO_PROPOSTAS.with_name("chave_do_carimbo")  # nos testes, vai junto para a pasta temporária
+    # shortcut: duas respostas no mesmíssimo instante do primeiro orçamento sorteariam duas chaves;
+    # com uma oficina não acontece. Com várias, sortear a chave uma vez só, na instalação.
+    if not arquivo.exists():
+        arquivo.parent.mkdir(exist_ok=True)
+        arquivo.write_bytes(secrets.token_bytes(32))
+    return arquivo.read_bytes()
+
+
+def carimbo(item: dict | ItemProposta) -> str:
+    """Carimbo (HMAC) nos números da calculadora: peça, quantidade, preços e bruto. O servidor carimba cada
+    orçamento que manda para a tela; ao aprovar, a tela devolve o carimbo, que só bate se nada mudou no caminho."""
+    try:
+        conteudo = json.dumps(ItemProposta.model_validate(item).model_dump(), sort_keys=True)
+        return hmac.new(_chave_do_carimbo(), conteudo.encode(), "sha256").hexdigest()
+    except (ValidationError, OSError) as erro:  # descrição grande demais, pasta sem permissão: sai sem carimbo
+        print(f"[Dust AI] Orçamento sem carimbo, não vai poder virar proposta: {erro!r}")
+        return ""
 
 
 class PedidoProposta(BaseModel):
@@ -63,7 +91,10 @@ class Proposta(PedidoProposta):
     validade_dias: int
 
 
-def salvar(pedido: PedidoProposta, oficina: Oficina, arquivo: Path = ARQUIVO_PROPOSTAS) -> Proposta:
+# Sem arquivo, vale o ARQUIVO_PROPOSTAS de agora (não o de quando o Python leu este código):
+# assim os testes, que trocam o arquivo, nunca gravam nas propostas de verdade.
+def salvar(pedido: PedidoProposta, oficina: Oficina, arquivo: Path | None = None) -> Proposta:
+    arquivo = arquivo or ARQUIVO_PROPOSTAS
     # shortcut: o número é "última + 1" sem trava de arquivo; com várias pessoas aprovando
     # ao mesmo tempo, passar para um banco de dados (SQLite).
     numero = max((p.numero for p in listar(arquivo)), default=0) + 1  # maior + 1: apagar uma linha não repete número
@@ -75,14 +106,15 @@ def salvar(pedido: PedidoProposta, oficina: Oficina, arquivo: Path = ARQUIVO_PRO
     return proposta
 
 
-def listar(arquivo: Path = ARQUIVO_PROPOSTAS) -> list[Proposta]:
+def listar(arquivo: Path | None = None) -> list[Proposta]:
+    arquivo = arquivo or ARQUIVO_PROPOSTAS
     if not arquivo.exists():
         return []
     with arquivo.open(encoding="utf-8") as f:
         return [Proposta.model_validate(json.loads(linha)) for linha in f if linha.strip()]
 
 
-def buscar(numero: int, arquivo: Path = ARQUIVO_PROPOSTAS) -> Proposta | None:
+def buscar(numero: int, arquivo: Path | None = None) -> Proposta | None:
     return next((p for p in listar(arquivo) if p.numero == numero), None)
 
 

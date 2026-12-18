@@ -122,6 +122,36 @@ def test_pagina_de_propostas_pede_login():
     assert app.para_onde_voltar("/propostas") == "/propostas"
 
 
+def test_so_aprova_o_preco_que_a_calculadora_carimbou(monkeypatch, propostas_de_teste):
+    # Caso: alguém muda o preço no navegador antes de aprovar, ou a conversa é de antes do carimbo
+    from types import SimpleNamespace
+    from fastapi.testclient import TestClient
+    import app
+    from motor_ia import RespostaMotor
+    orcamento = executar("calcular_orcamento", EIXO, OFICINA).orcamento
+    monkeypatch.setattr(app, "motor", SimpleNamespace(nome="teste", responder=lambda historico, tela:
+                                                      RespostaMotor(texto="Conta pronta.", orcamentos=[orcamento])))
+    monkeypatch.setattr(app, "REGISTRAR", False)
+    monkeypatch.setattr(app, "FICHA_EQUIPE", "ficha-de-teste")
+    equipe = TestClient(app.app, cookies={app.COOKIE_EQUIPE: "ficha-de-teste"})
+    resposta = equipe.post("/api/chat", json={"historico": [{"papel": "usuario", "texto": "Orça o eixo"}],
+                                              "tela": "equipe"})
+    item = resposta.json()["orcamentos"][0]  # o que a tela guarda e devolve ao aprovar
+    campos = {"cliente": "Cliente Teste", "prazo": "15 dias", "pagamento": "28 dias"}
+
+    def aprovar(item):
+        return equipe.post("/api/propostas", json={"item": item, **campos})
+    assert aprovar(item | {"preco_total": 100.0}).status_code == 409  # mudou no caminho
+    assert aprovar(item | {"quantidade": 40}).status_code == 409
+    assert aprovar({k: v for k, v in item.items() if k != "assinatura"}).status_code == 409  # conversa antiga
+    # o JavaScript devolve 505.0 como 505: o carimbo tem que bater mesmo assim
+    assert item["bruto"]["medidas"] == {"diametro_mm": 50.8, "comprimento_mm": 505.0}
+    navegador = item | {"bruto": item["bruto"] | {"medidas": {"diametro_mm": 50.8, "comprimento_mm": 505}}}
+    assert aprovar(navegador).json()["numero"] == 1
+    assert buscar(1, propostas_de_teste).item.preco_total == 4507.40
+    assert "assinatura" not in propostas_de_teste.read_text(encoding="utf-8")
+
+
 def test_arquivo_de_propostas_estragado_nao_derruba_o_orcamento(propostas_de_teste):
     # Caso da auditoria: uma linha cortada fazia todo orçamento virar "Erro interno na calculadora".
     salvar(_pedido(), OFICINA, propostas_de_teste)

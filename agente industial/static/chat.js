@@ -31,6 +31,8 @@ let pendentes = [];                      // arquivos escolhidos e ainda não env
 const tela = location.pathname.startsWith("/equipe") ? "equipe" : "cliente";
 // Rodada 4 (chaves.js): "chave" ou "coluna" ligam o visual novo; sem chave, fica o de hoje
 const visualNovo = document.documentElement.dataset.visual;
+// As peças da rodada 4 na resposta (as partes do preço e a memória recolhida): padrão desde 18/12, ?rodada4=antes tira
+const rodada4 = document.documentElement.dataset.rodada4;
 // Rodada 6 (chaves.js): a coluna da esquerda nova, "claude" (a escolhida, padrão), "chatgpt" ou "bancada";
 // com ?lateral=antes fica vazio e volta a coluna de antes. Quando ligada, ela manda na coluna
 const lateralNova = document.documentElement.dataset.lateral;
@@ -309,7 +311,7 @@ function juntarReais(texto) {
 }
 
 // Bloco "Memória de cálculo" dentro do balão (textContent: nada de código injetado).
-// Recolhida (visual novo, com as partes do preço já à vista): abre com um toque, como no protótipo G.
+// Recolhida (rodada 4, com as partes do preço já à vista): abre com um toque, como no protótipo G.
 function adicionarMemoria(balao, calculo, recolhida = false) {
   const bloco = document.createElement(recolhida ? "details" : "section");
   bloco.className = recolhida ? "memoria-calculo memoria-recolhida" : "memoria-calculo";
@@ -339,8 +341,8 @@ function adicionarPreco(balao, orcamento) {
   unitario.textContent = `${reais(orcamento.preco_unitario)} por peça`;
   bloco.append(peca, total, unitario);
   balao.append(bloco);
-  // Visual novo: as partes que somam o preço, alinhadas como no protótipo G (conversas salvas antes não têm)
-  if (!visualNovo || !orcamento.partes) return;
+  // As partes que somam o preço, alinhadas como no protótipo G (conversas salvas antes não têm)
+  if (!rodada4 || !orcamento.partes) return;
   const partes = document.createElement("dl");
   partes.className = "partes";
   for (const [nome, valor] of orcamento.partes) {
@@ -487,9 +489,11 @@ function adicionarAprovacao(balao, orcamento) {
           body: JSON.stringify({ item: orcamento, ...campos }),
         });
         if (resposta.status === 401) return entrarDeNovo();
-        if (resposta.status === 422) {
+        if (resposta.status === 422 || resposta.status === 409) {
           gerar.disabled = false;
-          dica.textContent = "Algum campo está vazio ou grande demais. Confira cliente, prazo e pagamento e clique em \"Gerar proposta\" de novo.";
+          // 409: o preço não tem o carimbo da calculadora (mudou no caminho, ou a conta é de antes do carimbo)
+          dica.textContent = resposta.status === 409 ? (await resposta.json()).detail
+            : "Algum campo está vazio ou grande demais. Confira cliente, prazo e pagamento e clique em \"Gerar proposta\" de novo.";
           dica.classList.add("erro-proposta");
           return;
         }
@@ -649,7 +653,7 @@ function mostrarResposta(balao, dados) {
   balao.innerHTML = formatarResposta(dados.resposta); // seguro: o texto foi escapado antes
   const orcamentos = dados.orcamentos || [];
   orcamentos.forEach((orcamento) => adicionarPreco(balao, orcamento));
-  const recolher = Boolean(visualNovo && orcamentos.some((o) => o.partes));
+  const recolher = Boolean(rodada4 && orcamentos.some((o) => o.partes));
   (dados.calculos || []).forEach((calculo) => adicionarMemoria(balao, calculo, recolher));
   orcamentos.forEach((orcamento) => adicionarAprovacao(balao, orcamento));
   if (dados.conferencia) adicionarConferencia(balao, dados.conferencia);

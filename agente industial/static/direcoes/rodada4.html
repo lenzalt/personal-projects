@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
-  <!-- 17/12/2026: as peças da rodada 4 que ainda não foram escolhidas (?visual=chave), lado a lado com o de hoje.
+  <!-- 17/12/2026: as peças da rodada 4, lado a lado com o de antes. 18/12: ele escolheu a rodada 4, que virou
+       o padrão (chaves.js); o de antes fica em ?rodada4=antes.
        Na resposta: as partes que somam o preço, a memória de cálculo recolhida e o Aprovar cheio, com o visto.
        Na Minha empresa: o Voltar redondo, no lugar do menu. -->
   <style>
@@ -42,25 +43,25 @@
   <main>
     <h2>Resposta com orçamento</h2>
     <figure>
-      <figcaption><div><strong>Hoje</strong><span>Só o preço; a memória de cálculo aberta; Aprovar com borda</span></div>
-        <a href="/equipe?visual=hoje">Usar esta</a></figcaption>
-      <iframe src="/equipe?visual=hoje&amp;abrir=orcamento" title="Resposta como hoje" loading="lazy"></iframe>
+      <figcaption><div><strong>Antes</strong><span>Só o preço; a memória de cálculo aberta; Aprovar com borda</span></div>
+        <a href="/equipe?rodada4=antes">Usar esta</a></figcaption>
+      <iframe src="/equipe?rodada4=antes&amp;abrir=orcamento" title="Resposta como era antes" loading="lazy"></iframe>
     </figure>
     <figure>
-      <figcaption><div><strong>Rodada 4</strong><span>As partes que somam o preço, a memória recolhida e o Aprovar cheio, com o visto</span></div>
-        <a href="/equipe?visual=chave">Usar esta</a></figcaption>
-      <iframe src="/equipe?visual=chave&amp;abrir=orcamento" title="Resposta com as peças da rodada 4" loading="lazy"></iframe>
+      <figcaption><div><strong>Rodada 4 · a escolhida (18/12)</strong><span>As partes que somam o preço, a memória recolhida e o Aprovar cheio, com o visto</span></div>
+        <a href="/equipe?rodada4=sim">Usar esta</a></figcaption>
+      <iframe src="/equipe?rodada4=sim&amp;abrir=orcamento" title="Resposta com as peças da rodada 4" loading="lazy"></iframe>
     </figure>
     <h2>Minha empresa</h2>
     <figure>
-      <figcaption><div><strong>Hoje</strong><span>O nome Dust no alto; "Voltar ao chat" nos links da direita</span></div>
-        <a href="/empresa?visual=hoje">Usar esta</a></figcaption>
-      <iframe src="/empresa?visual=hoje" title="Minha empresa como hoje" loading="lazy"></iframe>
+      <figcaption><div><strong>Antes</strong><span>O nome Dust no alto; "Voltar ao chat" nos links da direita</span></div>
+        <a href="/empresa?rodada4=antes">Usar esta</a></figcaption>
+      <iframe src="/empresa?rodada4=antes" title="Minha empresa como era antes" loading="lazy"></iframe>
     </figure>
     <figure>
-      <figcaption><div><strong>Rodada 4</strong><span>O Voltar redondo à esquerda, onde o chat tem o menu</span></div>
-        <a href="/empresa?visual=chave">Usar esta</a></figcaption>
-      <iframe src="/empresa?visual=chave" title="Minha empresa com o Voltar redondo" loading="lazy"></iframe>
+      <figcaption><div><strong>Rodada 4 · a escolhida (18/12)</strong><span>O Voltar redondo à esquerda, onde o chat tem o menu</span></div>
+        <a href="/empresa?rodada4=sim">Usar esta</a></figcaption>
+      <iframe src="/empresa?rodada4=sim" title="Minha empresa com o Voltar redondo" loading="lazy"></iframe>
     </figure>
   </main>
 </body>

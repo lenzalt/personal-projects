@@ -759,8 +759,9 @@ button { cursor: pointer; }
 .memoria-recolhida summary::before { content: "›" / ""; font-size: 1.1rem; line-height: 1; transition: transform 0.6s var(--entrada); }
 .memoria-recolhida[open] summary::before { transform: rotate(90deg); }
 .memoria-recolhida pre { padding-bottom: 4px; }
-/* "Aprovar e gerar proposta" é a ação principal da equipe depois da conta: botão cheio, com o visto */
-[data-visual] .aprovar > .botao-secundario {
+/* "Aprovar e gerar proposta" é a ação principal da equipe depois da conta: botão cheio, com o visto
+   (peça da rodada 4, padrão desde 18/12; ?rodada4=antes volta ao botão com borda) */
+[data-rodada4] .aprovar > .botao-secundario {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -770,8 +771,8 @@ button { cursor: pointer; }
   background: var(--texto);
   color: var(--fundo);
 }
-[data-visual] .aprovar > .botao-secundario::before { content: "✓" / ""; font-weight: 600; }
-[data-visual] .aprovar > .botao-secundario:hover { background: #fff8ec; }
+[data-rodada4] .aprovar > .botao-secundario::before { content: "✓" / ""; font-weight: 600; }
+[data-rodada4] .aprovar > .botao-secundario:hover { background: #fff8ec; }
 
 /* ==== Rodada 5 (15/12/2026): três desenhos para o botão Cliente | Equipe (?troca=, chaves.js) ====
    Escolhido: "linha", ligado por padrão no chaves.js. "seletor" e "botao" ficam guardados na chave. */

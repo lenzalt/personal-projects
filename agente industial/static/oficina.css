@@ -184,11 +184,12 @@ input:user-invalid { border: 2px solid var(--erro); }
 .proposta-peca { grid-column: 2; font-size: 0.875rem; color: var(--texto-suave); }
 .proposta-data { grid-column: 3; text-align: right; font-size: 0.8rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
 
-/* Rodada 4 (?visual=, ver chaves.js): o Voltar redondo fica à esquerda, no mesmo lugar do menu do
-   chat (☰ no chat, ← aqui), com a mesma seta do botão de enviar. O Sair fica discreto, à direita. */
+/* Rodada 4 (padrão desde 18/12; ?rodada4=antes, ver chaves.js): o Voltar redondo fica à esquerda, no
+   mesmo lugar do menu do chat (☰ no chat, ← aqui), com a mesma seta do botão de enviar. O Sair fica
+   discreto, à direita. */
 .voltar { display: none; }
-[data-visual] .topo { justify-content: flex-start; padding-left: 8px; }
-[data-visual] .voltar {
+[data-rodada4] .topo { justify-content: flex-start; padding-left: 8px; }
+[data-rodada4] .voltar {
   display: grid;
   place-items: center;
   flex: none;
@@ -198,9 +199,9 @@ input:user-invalid { border: 2px solid var(--erro); }
   color: var(--texto);
   box-shadow: inset 0 0 0 1px #46505c;
 }
-[data-visual] .voltar:hover { background: var(--superficie); }
-[data-visual] .marca { flex-direction: row; align-items: baseline; gap: 10px; }
-[data-visual] .topo-links { margin-left: auto; }
-[data-visual] .topo-links a[href="/equipe"] { display: none; }
-[data-visual] .topo-links a[href="/sair"] { border: none; padding: 0 12px; color: var(--texto-suave); }
-[data-visual] .topo-links a[href="/sair"]:hover { color: var(--texto); }
+[data-rodada4] .voltar:hover { background: var(--superficie); }
+[data-rodada4] .marca { flex-direction: row; align-items: baseline; gap: 10px; }
+[data-rodada4] .topo-links { margin-left: auto; }
+[data-rodada4] .topo-links a[href="/equipe"] { display: none; }
+[data-rodada4] .topo-links a[href="/sair"] { border: none; padding: 0 12px; color: var(--texto-suave); }
+[data-rodada4] .topo-links a[href="/sair"]:hover { color: var(--texto); }

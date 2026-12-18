@@ -10,6 +10,9 @@
   ?mais=cheio   o + da conversa nova com o âmbar cheio do começo (16/12 ficou o âmbar fraquinho)
   ?preco=nota | cinza | hoje   o preço final do orçamento (rodada 7, 17/12). Sem chave fica o escolhido,
                                o "menor"; "hoje" volta ao número grande de antes. Comparação: /static/direcoes/precos.html
+  ?rodada4=antes   as peças da rodada 4 que ele escolheu em 18/12 (as partes do preço, a memória recolhida,
+                   o Aprovar cheio e o Voltar redondo) ficam ligadas sem chave; "antes" volta ao de antes.
+                   Comparação: /static/direcoes/rodada4.html
   ?visual=hoje e ?letra=hoje voltam ao de hoje. A escolha fica lembrada neste navegador.
   Carrega no <head>, antes de desenhar a página: o chat, a página da empresa e a de entrar usam.
 */
@@ -18,6 +21,7 @@
   document.documentElement.dataset.troca = "linha";
   document.documentElement.dataset.lateral = "claude";
   document.documentElement.dataset.preco = "menor";  // o preço menor, sem serifa, escolhido em 17/12/2026
+  document.documentElement.dataset.rodada4 = "sim";  // as peças da rodada 4, escolhidas em 18/12/2026
   try {
     const p = new URLSearchParams(location.search), raiz = document.documentElement;
     const escolha = (chave, opcoes) => {
@@ -32,10 +36,12 @@
     escolha("lateral", ["chatgpt", "claude", "bancada", "antes"]);
     escolha("mais", ["cheio"]);  // o + da conversa nova: sem chave, o âmbar fraquinho (16/12)
     escolha("preco", ["menor", "nota", "cinza", "hoje"]);  // o preço final do orçamento (rodada 7, 17/12)
+    escolha("rodada4", ["sim", "antes"]);
     // "antes": sem desenho novo, ficam as abas (ou a chave de ontem, com ?visual=) e a coluna de antes
     if (raiz.dataset.troca === "antes") delete raiz.dataset.troca;
     if (raiz.dataset.lateral === "antes") delete raiz.dataset.lateral;
     if (raiz.dataset.preco === "hoje") delete raiz.dataset.preco;
+    if (raiz.dataset.rodada4 === "antes") delete raiz.dataset.rodada4;
 
     const fontes = {
       placa: "family=Overpass:wght@400;500;600&family=Overpass+Mono:wght@400;500",

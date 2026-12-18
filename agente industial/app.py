@@ -151,15 +151,20 @@ def conversar(pedido: PedidoChat, request: Request) -> RespostaChat:
     if REGISTRAR:
         registrar(pedido.historico, resposta, pedido.tela)
     return RespostaChat(resposta=resposta.texto, calculos=resposta.calculos,
-                        orcamentos=resposta.orcamentos if pedido.tela == "equipe" else [],
+                        # cada orçamento vai com o carimbo do servidor: sem ele, não vira proposta
+                        orcamentos=[o | {"assinatura": propostas.carimbo(o)} for o in resposta.orcamentos]
+                        if pedido.tela == "equipe" else [],
                         conferencia=resposta.conferencia if pedido.tela == "equipe" else None,
                         motor=motor.nome)
 
 
-# shortcut: o preço da proposta vem do navegador de quem está logado; se a equipe crescer,
-# aprovar pelo número da conta guardada no servidor.
 @app.post("/api/propostas", dependencies=[Depends(exigir_login)])
 def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
+    # o preço vem do navegador: só vira proposta se o carimbo do servidor bate (ninguém mudou os números)
+    carimbo = propostas.carimbo(pedido.item).encode()
+    if not (pedido.item.assinatura and hmac.compare_digest(pedido.item.assinatura.encode(), carimbo)):
+        raise HTTPException(status_code=409, detail="Não consegui conferir este preço com a calculadora. "
+                            "Peça a conta de novo no chat e aprove a resposta nova.")
     oficina = carregar_oficina(nome_oficina_ativa())
     proposta = propostas.salvar(pedido, oficina)
     return {"numero": proposta.numero, "endereco": f"/proposta/{proposta.numero}"}
@@ -167,7 +172,7 @@ def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
 
 def ler_propostas() -> list[propostas.Proposta]:
     try:
-        return propostas.listar(propostas.ARQUIVO_PROPOSTAS)  # lido na hora: os testes trocam o arquivo
+        return propostas.listar()
     except (OSError, ValueError) as erro:  # arquivo estragado: a coluna fica sem a lista e o chat segue
         print(f"[Dust AI] Não consegui ler registros/propostas.jsonl: {erro!r}")
         raise HTTPException(status_code=503, detail="Não consegui ler as propostas.") from erro

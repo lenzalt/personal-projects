@@ -224,21 +224,60 @@ button { cursor: pointer; }
   text-overflow: ellipsis;
 }
 .salva-abrir:hover, .salva-abrir[aria-current="true"] { color: var(--texto); }
-.salva-apagar {
+.salva-mais {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   border: none;
   border-radius: 10px;
   background: none;
   color: var(--suave);
-  font-size: 1.2rem;
+  fill: currentColor;
 }
-.salva-apagar:hover { color: var(--erro); }
-@media (hover: hover) {  /* com mouse, o × só aparece na conversa apontada: a lista fica limpa */
-  .salva-apagar { opacity: 0; }
-  .lista-conversas li:hover .salva-apagar, .lista-conversas li:focus-within .salva-apagar { opacity: 1; }
+.salva-mais:hover, .salva-mais[aria-expanded="true"] { color: var(--texto); }
+@media (hover: hover) {  /* com mouse, o ⋯ só aparece na conversa apontada (ou com o menu aberto): a lista fica limpa */
+  .salva-mais { opacity: 0; }
+  .lista-conversas li:hover .salva-mais, .lista-conversas li:focus-within .salva-mais,
+  .salva-mais[aria-expanded="true"] { opacity: 1; }
 }
+/* Renomear: o nome vira um campo na própria linha */
+.salva-renomear {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  margin: 2px 0 2px 4px;
+  padding: 0 8px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.salva-renomear:focus { outline: none; border-color: var(--detalhe); }
+@media (pointer: coarse) { .salva-renomear { min-height: 44px; font-size: 1rem; } }  /* 16 px: o iPhone não dá zoom */
+/* Menu "⋯": as mesmas linhas do menu da conta; o chat.js o põe ao lado do botão */
+.menu-conversa {
+  position: fixed;
+  inset: auto;
+  width: 184px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  transition: opacity 0.6s var(--entrada), translate 0.6s var(--entrada);
+}
+.menu-conversa:popover-open { display: grid; }
+@starting-style { .menu-conversa:popover-open { opacity: 0; translate: 0 -4px; } }
+.menu-conversa .conta-item { width: 100%; border: none; background: none; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.menu-conversa [data-acao="fixar"] { --icone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 16v5M8.5 3.5h7l-1 6 3.5 3.5v3H6v-3l3.5-3.5z'/></svg>"); }
+.menu-conversa [data-acao="renomear"] { --icone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/></svg>"); }
+.menu-conversa [data-acao="apagar"] { color: var(--erro); --icone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/></svg>"); }
 .lateral-vazia, .lateral-nota { margin: 8px 10px 0; font-size: 0.8rem; line-height: 1.45; color: var(--suave); }
 .lateral-vazia { flex: 1; }
 @media (min-width: 960px) {
@@ -590,8 +629,8 @@ button { cursor: pointer; }
 }
 [data-visual] .salva-situacao.proposta { color: var(--detalhe); }
 [data-visual] .salva-situacao.falta { color: var(--erro); }
-@media (hover: hover) {  /* com mouse, o × aparece por cima do fim da linha: o nome da peça usa a largura toda */
-  [data-visual] .salva-apagar { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); background: var(--superficie); }
+@media (hover: hover) {  /* com mouse, o ⋯ aparece por cima do fim da linha: o nome da peça usa a largura toda */
+  [data-visual] .salva-mais { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); background: var(--superficie); }
 }
 @media (min-width: 960px) {  /* um pouco mais larga: cabe o nome da peça e o preço */
   [data-visual] body { padding-left: 300px; }
@@ -864,8 +903,8 @@ button { cursor: pointer; }
 }
 /* no dedo, cada conversa da lista tem 44 px de altura (a de hoje também) */
 @media (pointer: coarse) { .salva-abrir, :root[data-lateral] .salva-abrir { min-height: 44px; } }
-@media (hover: hover) {  /* com mouse, o × aparece por cima do fim da linha, num esfumado: o nome usa a largura toda */
-  :root[data-lateral] .salva-apagar {
+@media (hover: hover) {  /* com mouse, o ⋯ aparece por cima do fim da linha, num esfumado: o nome usa a largura toda */
+  :root[data-lateral] .salva-mais {
     position: absolute;
     top: 0;
     right: 0;
@@ -987,7 +1026,18 @@ button { cursor: pointer; }
 .proposta-numero, .proposta-valor { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .proposta-numero { color: var(--detalhe); }
 .proposta-cliente { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--texto); }
-@media (pointer: coarse) { .proposta-link { min-height: 44px; } }
+.proposta-todas {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.proposta-todas:hover { background: var(--superficie); color: var(--texto); }
+@media (pointer: coarse) { .proposta-link, .proposta-todas { min-height: 44px; } }
 
 /* bancada: cada grupo com um ponto da cor do que falta (dado: vermelho; aprovar: azul-poeira; proposta: âmbar) */
 :root[data-lateral="bancada"] .lateral-grupo { display: flex; align-items: center; gap: 8px; }
@@ -1016,6 +1066,43 @@ button { cursor: pointer; }
   :root[data-lateral]:not(.lateral-recolhida) .topo .troca-tela { margin-left: 0; padding-left: 0; }
   :root[data-lateral]:not(.lateral-recolhida) .topo .troca-tela::before { content: none; }
 }
+
+/* ==== Rodada 7 (17/12/2026): o preço final do orçamento chamava atenção demais (?preco=, chaves.js) ====
+   Sem chave fica o escolhido, o "menor" (17/12); ?preco=hoje volta ao número grande, creme, com serifa.
+   Comparação: /static/direcoes/precos.html */
+/* menor: sem serifa e num branco mais neutro; continua o número mais forte da resposta */
+:root[data-preco="menor"] .preco-orcamento .preco-valor {
+  margin: 2px 0;
+  font-family: var(--letra);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #e6e3de;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* nota: uma linha de total, como numa nota fiscal: a peça à esquerda, o total à direita */
+:root[data-preco="nota"] .preco-orcamento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--linha);  /* a linha de baixo já vem da memória de cálculo */
+}
+:root[data-preco="nota"] .preco-orcamento .preco-peca { grid-area: 1 / 1; font-size: 0.95rem; color: var(--texto); }
+:root[data-preco="nota"] .preco-orcamento .preco-unitario { grid-area: 2 / 1; font-size: 0.9rem; }
+:root[data-preco="nota"] .preco-orcamento .preco-valor {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  font-family: var(--letra);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #e6e3de;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* cinza: o jeito de hoje, só que menor e num cinza claro */
+:root[data-preco="cinza"] .preco-orcamento .preco-valor { font-size: 2.1rem; color: #d9d6d0; }
 
 /* ---- Movimento: entra com calma, 0,6 s ou mais ---- */
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } }

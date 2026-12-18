@@ -7,11 +7,17 @@ Estrutura da conta (todos os valores em R$ vêm do usuário, nada é inventado):
     PROCESSOS   = para cada operação: (setup h + horas por peça × quantidade) × valor da hora
     TERCEIROS   = valor por peça × quantidade + valor fixo do lote
     CUSTO TOTAL = material + processos + terceiros
-    PREÇO       = custo total ÷ (1 − (impostos% + margem%))
+    PREÇO       = custo total ÷ (1 − (impostos% + margem%))   (o "markup divisor" do Sebrae)
 
 Por que DIVIDIR no preço: impostos e margem incidem sobre o preço de venda.
 Ex.: custo 1.000, impostos 10%, margem 15% -> 1.000 ÷ 0,75 = 1.333,33
      (impostos 133,33 + margem 200,00 = 25% de 1.333,33, como queríamos).
+
+Centavos (auditoria de 18/12/2026):
+- O preço POR PEÇA é arredondado primeiro e o total é preço por peça × quantidade. Assim a
+  proposta fecha na multiplicação (a nota fiscal recusa diferença maior que R$ 0,01).
+- Impostos = % do total; a margem é o que sobra (total − custo − impostos). Assim as partes
+  sempre somam o preço, e um centavo de arredondamento fica com a empresa, nunca com o imposto.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -25,7 +31,8 @@ class Material(BaseModel):
     descricao: str
     peso_kg_por_peca: float = Field(gt=0, description="Peso bruto de material por peça (use calculos.peso)")
     preco_kg: float = Field(ge=0, description="Preço do kg do material, informado pelo usuário")
-    perda_percentual: float = Field(default=0, ge=0, lt=100, description="Sobra, retalho, cavaco, corte de serra")
+    perda_percentual: float = Field(default=0, ge=0, lt=100, description=(
+        "Sobra de barra, retalho, corte de serra. O cavaco não: ele já está no peso do bruto"))
 
 
 class Operacao(BaseModel):
@@ -96,8 +103,9 @@ def _brl(valor: float) -> str:
 
 
 def _num(valor: float) -> str:
-    """Número com vírgula decimal e sem zeros sobrando: 4.6243 -> '4,624'."""
-    return f"{valor:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+    """Número com vírgula decimal e sem zeros sobrando: 4.853 -> '4,853'; 0.0833 -> '0,0833'.
+    Até 6 casas: o número mostrado é o mesmo usado na conta (peso de peça pequena, 5 minutos em horas)."""
+    return f"{valor:.6f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def calcular_orcamento(pedido: PedidoOrcamento) -> ResultadoOrcamento:
@@ -149,7 +157,9 @@ def calcular_orcamento(pedido: PedidoOrcamento) -> ResultadoOrcamento:
     custo_total = _r(custo_material + custo_processos + custo_terceiros)
 
     divisor = 1 - (pedido.impostos_percentual + pedido.margem_percentual) / 100
-    preco_total = _r(custo_total / divisor)
+    preco_unitario = _r(custo_total / divisor / qtd)
+    preco_total = _r(preco_unitario * qtd)
+    valor_impostos = _r(preco_total * pedido.impostos_percentual / 100)
 
     return ResultadoOrcamento(
         descricao_peca=pedido.descricao_peca,
@@ -160,11 +170,11 @@ def calcular_orcamento(pedido: PedidoOrcamento) -> ResultadoOrcamento:
         custo_terceiros=custo_terceiros,
         custo_total=custo_total,
         impostos_percentual=pedido.impostos_percentual,
-        valor_impostos=_r(preco_total * pedido.impostos_percentual / 100),
+        valor_impostos=valor_impostos,
         margem_percentual=pedido.margem_percentual,
-        valor_margem=_r(preco_total * pedido.margem_percentual / 100),
+        valor_margem=_r(preco_total - custo_total - valor_impostos),
         preco_total=preco_total,
-        preco_unitario=_r(preco_total / qtd),
+        preco_unitario=preco_unitario,
     )
 
 

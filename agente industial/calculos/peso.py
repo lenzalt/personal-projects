@@ -17,10 +17,17 @@ def _conferir_positivos(**medidas: float) -> None:
             raise ValueError(f"A medida '{nome}' precisa ser maior que zero (recebi {valor}).")
 
 
+def arredondar_peso(kg: float) -> float:
+    """Gramas (3 casas) e, abaixo de 1 kg, 4 algarismos: 4,85274 -> 4,853; 0,0036 kg -> 0,003605.
+    O peso mostrado é o mesmo usado na conta (dá para refazer na calculadora de mão). Antes era
+    sempre em gramas, e um pino de latão de 3,6 g virava 4 g: 11% a mais de material."""
+    if kg <= 0:
+        return kg
+    return round(kg, max(3, 3 - math.floor(math.log10(kg))))
+
+
 def _kg(volume_mm3: float, material: str) -> float:
-    # Arredonda em gramas (3 casas): assim o peso mostrado é o mesmo usado na conta,
-    # e o orçamentista consegue refazer tudo na calculadora de mão.
-    return round(volume_mm3 * densidade(material) / 1_000_000, 3)
+    return arredondar_peso(volume_mm3 * densidade(material) / 1_000_000)
 
 
 def peso_barra_redonda(material: str, diametro_mm: float, comprimento_mm: float) -> float:

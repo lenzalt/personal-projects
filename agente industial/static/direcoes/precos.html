@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Preço do orçamento</title>
+  <link rel="icon" href="/static/dust.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <!-- Rodada 7 (17/12/2026): o preço final do orçamento em 4 jeitos, lado a lado.
+       Cada quadro é a tela da equipe de verdade (?preco=...) abrindo a conversa mais nova com orçamento. -->
+  <style>
+    :root { --fundo: #17191c; --linha: #2e343c; --texto: #ede6db; --suave: #a29b91; --detalhe: #d2a35f; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    header { padding: 20px 20px 12px; max-width: 1500px; margin: 0 auto; }
+    h1 { margin: 0; font: 400 1.7rem/1.2 "Newsreader", Georgia, serif; }
+    header p { margin: 6px 0 0; max-width: 62rem; color: var(--suave); font-size: 0.95rem; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; padding: 8px 20px 32px; max-width: 1500px; margin: 0 auto; }
+    /* subgrid: as legendas da mesma linha têm a mesma altura, então os quadros começam juntos */
+    figure { margin: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 8px; }
+    figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 44px; }
+    figcaption strong { font-weight: 600; }
+    figcaption span { display: block; color: var(--suave); font-size: 0.85rem; }
+    figcaption a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; color: var(--texto); font-size: 0.85rem; text-decoration: none; }
+    figcaption a:hover { border-color: var(--detalhe); }
+    iframe { width: 100%; height: min(780px, calc(100vh - 150px)); border: 1px solid var(--linha); border-radius: 16px; background: var(--fundo); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Preço do orçamento</h1>
+    <p>Cada quadro é a Dust de verdade, aberta na tua conversa mais nova que tem orçamento (se não tiver nenhuma, faça um orçamento antes).
+      Os quadros são estreitos, como um celular; na tela inteira a resposta fica mais larga.
+      "Usar esta" deixa o jeito ligado na tua Dust.</p>
+  </header>
+  <main>
+    <figure>
+      <figcaption><div><strong>Antes</strong><span>Número grande, creme, com serifa</span></div>
+        <a href="/equipe?preco=hoje">Usar esta</a></figcaption>
+      <iframe src="/equipe?preco=hoje&amp;abrir=orcamento" title="Preço como hoje" loading="lazy"></iframe>
+    </figure>
+    <figure>
+      <figcaption><div><strong>A. Menor · a escolhida (17/12)</strong><span>Sem serifa, num branco mais neutro</span></div>
+        <a href="/equipe?preco=menor">Usar esta</a></figcaption>
+      <iframe src="/equipe?preco=menor&amp;abrir=orcamento" title="Preço menor" loading="lazy"></iframe>
+    </figure>
+    <figure>
+      <figcaption><div><strong>B. Linha de total</strong><span>Como numa nota fiscal: a peça à esquerda, o total à direita</span></div>
+        <a href="/equipe?preco=nota">Usar esta</a></figcaption>
+      <iframe src="/equipe?preco=nota&amp;abrir=orcamento" title="Preço como linha de total" loading="lazy"></iframe>
+    </figure>
+    <figure>
+      <figcaption><div><strong>C. Cinza</strong><span>O jeito de hoje, menor e num cinza claro</span></div>
+        <a href="/equipe?preco=cinza">Usar esta</a></figcaption>
+      <iframe src="/equipe?preco=cinza&amp;abrir=orcamento" title="Preço em cinza" loading="lazy"></iframe>
+    </figure>
+  </main>
+</body>
+</html>

@@ -161,6 +161,29 @@ input:user-invalid { border: 2px solid var(--erro); }
 .topo-links { display: flex; gap: 8px; }
 #situacao a { color: inherit; }
 
+/* Todas as propostas (/propostas): a mesma lista da coluna do chat (nº em âmbar, cliente, valor),
+   com mais espaço: embaixo, a peça e a data. A linha inteira abre a proposta. */
+/* a lista passa 12 px de cada lado do texto: o fundo do hover não encosta nas letras */
+.propostas { list-style: none; margin: 8px -12px 0; padding: 0; border-top: 1px solid var(--borda); }
+.propostas a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  row-gap: 2px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--borda);
+  color: var(--texto);
+  text-decoration: none;
+}
+.propostas a:hover { background: var(--superficie); }
+.propostas a:focus-visible { outline-offset: -2px; }
+.proposta-numero { font-size: 0.875rem; color: var(--tom-claro); font-variant-numeric: tabular-nums; }
+.proposta-cliente { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.proposta-total { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.proposta-peca { grid-column: 2; font-size: 0.875rem; color: var(--texto-suave); }
+.proposta-data { grid-column: 3; text-align: right; font-size: 0.8rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+
 /* Rodada 4 (?visual=, ver chaves.js): o Voltar redondo fica à esquerda, no mesmo lugar do menu do
    chat (☰ no chat, ← aqui), com a mesma seta do botão de enviar. O Sair fica discreto, à direita. */
 .voltar { display: none; }

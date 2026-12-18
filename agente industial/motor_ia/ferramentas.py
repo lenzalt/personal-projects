@@ -25,7 +25,7 @@ from calculos import Material, Operacao, PedidoOrcamento, Terceiro, calcular_orc
 from calculos.cadastro import MaterialCadastro, Oficina
 from calculos.materiais import DENSIDADES_G_CM3
 from calculos.orcamento import _brl
-from calculos.peso import peso_barra_redonda, peso_bloco, peso_tubo_redondo
+from calculos.peso import arredondar_peso, peso_barra_redonda, peso_bloco, peso_tubo_redondo
 from calculos import barras, tolerancias
 import propostas
 
@@ -165,8 +165,8 @@ class EntradaTolerancia(BaseModel):
 # --- Funções auxiliares ------------------------------------------------------
 
 def _n(valor: float) -> str:
-    """50.8 -> '50,8'; 505.0 -> '505'."""
-    return f"{valor:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+    """50.8 -> '50,8'; 505.0 -> '505'; 0.003605 -> '0,003605' (peso de peça pequena)."""
+    return f"{valor:.6f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def _material(oficina: Oficina, bruto: Bruto) -> MaterialCadastro:
@@ -365,7 +365,7 @@ def _calcular_peso(entrada: EntradaPeso, oficina: Oficina) -> ResultadoFerrament
     material = _material(oficina, entrada)
     peso = _peso_por_peca(entrada, material)
     bruto = _descrever_bruto(entrada, material)
-    total = round(peso * entrada.quantidade, 3)
+    total = arredondar_peso(peso * entrada.quantidade)
 
     # A conta vai para a tela escrita pelo código: a IA não precisa redigitar os números.
     linhas = ["Peso do material bruto", bruto]

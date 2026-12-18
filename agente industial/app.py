@@ -79,7 +79,7 @@ def exigir_login(request: Request) -> None:
 
 def para_onde_voltar(caminho: str) -> str:
     """Depois do login, só volta para uma tela da equipe (nunca para outro site)."""
-    return caminho if re.fullmatch(r"/(equipe|empresa|oficina|proposta/\d{1,9})", caminho) else "/equipe"
+    return caminho if re.fullmatch(r"/(equipe|empresa|oficina|propostas|proposta/\d{1,9})", caminho) else "/equipe"
 
 
 def so_equipe(request: Request, arquivo: str) -> FileResponse | RedirectResponse:
@@ -165,17 +165,29 @@ def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
     return {"numero": proposta.numero, "endereco": f"/proposta/{proposta.numero}"}
 
 
-@app.get("/api/propostas", dependencies=[Depends(exigir_login)])
-def ultimas_propostas() -> list[dict]:
-    """As 5 propostas mais novas, para a coluna da esquerda da equipe (?lateral=claude)."""
+def ler_propostas() -> list[propostas.Proposta]:
     try:
-        todas = propostas.listar(propostas.ARQUIVO_PROPOSTAS)  # lido na hora: os testes trocam o arquivo
+        return propostas.listar(propostas.ARQUIVO_PROPOSTAS)  # lido na hora: os testes trocam o arquivo
     except (OSError, ValueError) as erro:  # arquivo estragado: a coluna fica sem a lista e o chat segue
         print(f"[Dust AI] Não consegui ler registros/propostas.jsonl: {erro!r}")
         raise HTTPException(status_code=503, detail="Não consegui ler as propostas.") from erro
+
+
+@app.get("/api/propostas", dependencies=[Depends(exigir_login)])
+def ultimas_propostas() -> list[dict]:
+    """As 5 propostas mais novas, para a coluna da esquerda da equipe (?lateral=claude)."""
+    todas = ler_propostas()
     return [{"numero": p.numero, "cliente": p.cliente, "peca": p.item.descricao_peca,
              "total": p.item.preco_total, "data": p.data.isoformat()}
             for p in sorted(todas, key=lambda p: p.numero, reverse=True)[:5]]
+
+
+@app.get("/propostas", response_class=HTMLResponse)
+def todas_as_propostas(request: Request):
+    if not logado(request):
+        return RedirectResponse("/entrar?volta=/propostas", status_code=303)
+    return propostas.pagina_lista(ler_propostas(), carregar_oficina(nome_oficina_ativa()).nome,
+                                  papel=request.query_params.get("estilo") == "papel")  # 1ª versão, guardada
 
 
 @app.get("/proposta/{numero}", response_class=HTMLResponse)

@@ -854,9 +854,10 @@ function mostrarSalvas() {
   avisoVazia.hidden = salvas.length > 0;
   avisoVazia.textContent = palavras.length ? "Nenhuma conversa salva com essas palavras." : AVISO_VAZIA;
   // na ordem da lista (as mais novas primeiro); na bancada, os grupos vêm na ordem fixa
-  const grupos = new Map(lateralNova === "bancada" ? Object.keys(BANCADA).map((tipo) => [tipo, []]) : []);
+  // as fixadas (menu "⋯") vêm sempre primeiro
+  const grupos = new Map([["Fixadas", []], ...(lateralNova === "bancada" ? Object.keys(BANCADA).map((tipo) => [tipo, []]) : [])]);
   for (const c of salvas) {
-    const nome = grupoDaLista(c);
+    const nome = c.fixada ? "Fixadas" : grupoDaLista(c);
     if (!grupos.has(nome)) grupos.set(nome, []);
     grupos.get(nome).push(c);
   }
@@ -864,7 +865,7 @@ function mostrarSalvas() {
     const titulo = document.createElement("h2");
     titulo.className = "lateral-grupo";
     titulo.textContent = nome;
-    if (lateralNova === "bancada") {
+    if (lateralNova === "bancada" && BANCADA[nome]) {
       titulo.dataset.situacao = nome;
       titulo.textContent = `${BANCADA[nome]} · ${conversas.length}`;
     }
@@ -897,7 +898,7 @@ function resumoDaConversa(c) {
     situacao = [falta > 1 ? `Faltam ${falta} dados para orçar` : "Falta 1 dado para orçar", "falta"];
     curto = falta > 1 ? `${falta} dados` : "1 dado";
   }
-  return { titulo: orcamento ? orcamento.descricao_peca : c.titulo, hora, situacao, curto };
+  return { titulo: orcamento && !c.renomeada ? orcamento.descricao_peca : c.titulo, hora, situacao, curto };
 }
 
 function itemSalvo(c) {
@@ -932,21 +933,90 @@ function itemSalvo(c) {
     }
   }
   abrir.title = `${c.titulo} · ${quando(c.atualizada)}`;
+  abrir.dataset.id = c.id;
   if (atual && atual.id === c.id) abrir.setAttribute("aria-current", "true");
   abrir.addEventListener("click", () => abrirSalva(c.id));
-  const apagar = document.createElement("button");
-  apagar.type = "button";
-  apagar.className = "salva-apagar";
-  apagar.textContent = "×";
-  apagar.setAttribute("aria-label", `Apagar a conversa: ${c.titulo}`);
-  apagar.addEventListener("click", () => {
-    if (!confirm(`Apagar a conversa "${c.titulo}"? Não dá para desfazer.`)) return;
+  const mais = document.createElement("button");
+  mais.type = "button";
+  mais.className = "salva-mais";
+  mais.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
+  mais.setAttribute("aria-label", `Opções da conversa: ${c.titulo}`);
+  mais.popoverTargetElement = menuConversa;
+  mais.addEventListener("click", () => prepararMenu(c, mais));
+  item.append(abrir, mais);
+  return item;
+}
+
+// Menu "⋯" de uma conversa: Fixar (ela sobe para o grupo Fixadas), Renomear e Apagar
+const menuConversa = document.getElementById("menu-conversa");
+const LARGURA_MENU = 184, ALTURA_MENU = 156;  // as mesmas do CSS: o menu é posto antes de aparecer
+let alvoDoMenu = null, botaoDoMenu = null;
+// o navegador não escreve o aria-expanded no botão: escrevo eu, e o CSS deixa o ⋯ aceso com o menu aberto
+menuConversa.addEventListener("toggle", (evento) => botaoDoMenu?.setAttribute("aria-expanded", String(evento.newState === "open")));
+function prepararMenu(c, botao) {
+  alvoDoMenu = c.id;
+  botaoDoMenu = botao;
+  menuConversa.querySelector('[data-acao="fixar"]').textContent = c.fixada ? "Desafixar" : "Fixar";
+  const r = botao.getBoundingClientRect();
+  const embaixo = r.bottom + 4 + ALTURA_MENU < innerHeight;  // perto do pé da tela, abre para cima
+  menuConversa.style.left = `${Math.max(8, r.right - LARGURA_MENU)}px`;
+  menuConversa.style.top = `${embaixo ? r.bottom + 4 : r.top - 4 - ALTURA_MENU}px`;
+}
+
+// Muda uma conversa salva; se for a aberta, muda a cópia em uso também (senão a próxima pergunta desfaz)
+function mudarSalva(id, mudar) {
+  const lista = lerSalvas();
+  const salva = lista.find((s) => s.id === id);
+  if (!salva) return;
+  mudar(salva);
+  if (atual && atual.id === id) mudar(atual);
+  gravarSalvas(lista);
+}
+
+menuConversa.addEventListener("click", (evento) => {
+  const acao = evento.target.closest("[data-acao]")?.dataset.acao;
+  const c = lerSalvas().find((s) => s.id === alvoDoMenu);
+  if (!acao || !c) return;
+  menuConversa.hidePopover();
+  if (acao === "fixar") {
+    mudarSalva(c.id, (s) => { s.fixada = !s.fixada; });
+    listaSalvas.querySelector(`[data-id="${c.id}"]`)?.focus();
+  } else if (acao === "renomear") {
+    renomear(c);
+  } else if (confirm(`Apagar a conversa "${c.titulo}"? Não dá para desfazer.`)) {
     const apagouAberta = atual && atual.id === c.id;
     gravarSalvas(lerSalvas().filter((s) => s.id !== c.id));
     if (apagouAberta) novaConversa();
+  }
+});
+
+// Renomear na própria linha: Enter (ou tocar fora) guarda, Esc desiste
+function renomear(c) {
+  const botao = listaSalvas.querySelector(`[data-id="${c.id}"]`);
+  if (!botao) return;
+  const nome = document.createElement("input");
+  nome.className = "salva-renomear";
+  nome.value = c.titulo;
+  nome.maxLength = 80;
+  nome.enterKeyHint = "done";
+  nome.setAttribute("aria-label", "Novo nome da conversa");
+  botao.replaceWith(nome);
+  nome.focus();
+  nome.select();
+  let terminou = false;
+  const terminar = (guardar, voltarFoco) => {
+    if (terminou) return;
+    terminou = true;
+    const novo = nome.value.trim();
+    if (guardar && novo && novo !== c.titulo) mudarSalva(c.id, (s) => { s.titulo = novo; s.renomeada = true; });
+    else mostrarSalvas();
+    if (voltarFoco) listaSalvas.querySelector(`[data-id="${c.id}"]`)?.focus();
+  };
+  nome.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter") terminar(true, true);
+    if (evento.key === "Escape") { evento.stopPropagation(); terminar(false, true); }  // não fecha a gaveta
   });
-  item.append(abrir, apagar);
-  return item;
+  nome.addEventListener("blur", () => terminar(true, false));
 }
 
 // No celular a lista é uma gaveta: abre pelo botão do topo, fecha no fundo escuro, no × ou com Esc
@@ -969,7 +1039,8 @@ document.getElementById("fechar-lateral").addEventListener("click",
   () => telaLarga.matches ? recolherLateral(true) : abrirLateral(false));
 document.getElementById("fundo-lateral").addEventListener("click", () => abrirLateral(false));
 document.addEventListener("keydown", (evento) => {
-  if (evento.key === "Escape" && document.documentElement.classList.contains("lateral-aberta")) abrirLateral(false);
+  if (evento.key === "Escape" && document.documentElement.classList.contains("lateral-aberta")
+      && !menuConversa.matches(":popover-open")) abrirLateral(false);  // com o menu "⋯" aberto, o Esc fecha só o menu
 });
 mostrarSalvas();
 
@@ -1000,6 +1071,13 @@ if (lateralNova === "claude" && tela === "equipe") {
       item.append(link);
       itens.append(item);
     }
+    const todas = document.createElement("a");  // a coluna mostra 5; o arquivo inteiro fica em /propostas
+    todas.className = "proposta-todas";
+    todas.href = "/propostas";
+    todas.textContent = "Ver todas";
+    const ultima = document.createElement("li");
+    ultima.append(todas);
+    itens.append(ultima);
     const vazia = document.createElement("p");
     vazia.className = "lateral-vazia";
     vazia.textContent = "Quando a equipe aprova um orçamento, a proposta aparece aqui.";

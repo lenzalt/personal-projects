@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Peças da rodada 4</title>
+  <link rel="icon" href="/static/dust.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <!-- 17/12/2026: as peças da rodada 4 que ainda não foram escolhidas (?visual=chave), lado a lado com o de hoje.
+       Na resposta: as partes que somam o preço, a memória de cálculo recolhida e o Aprovar cheio, com o visto.
+       Na Minha empresa: o Voltar redondo, no lugar do menu. -->
+  <style>
+    :root { --fundo: #17191c; --linha: #2e343c; --texto: #ede6db; --suave: #a29b91; --detalhe: #d2a35f; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    header { padding: 20px 20px 12px; max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0; font: 400 1.7rem/1.2 "Newsreader", Georgia, serif; }
+    h2 { margin: 12px 0 0; font-size: 1rem; font-weight: 600; }
+    header p { margin: 6px 0 0; max-width: 62rem; color: var(--suave); font-size: 0.95rem; }
+    main { display: grid; gap: 16px; padding: 8px 20px 32px; max-width: 1100px; margin: 0 auto; }
+    @media (min-width: 760px) { main { grid-template-columns: 1fr 1fr; } }  /* hoje e rodada 4, lado a lado */
+    main h2 { grid-column: 1 / -1; }
+    /* subgrid: as legendas da mesma linha têm a mesma altura, então os quadros começam juntos */
+    figure { margin: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 8px; }
+    figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 44px; }
+    figcaption strong { font-weight: 600; }
+    figcaption span { display: block; color: var(--suave); font-size: 0.85rem; }
+    figcaption a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; color: var(--texto); font-size: 0.85rem; text-decoration: none; }
+    figcaption a:hover { border-color: var(--detalhe); }
+    iframe { width: 100%; height: min(780px, calc(100vh - 150px)); border: 1px solid var(--linha); border-radius: 16px; background: var(--fundo); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Peças da rodada 4</h1>
+    <p>Cada quadro é a Dust de verdade. Em cima, a tua conversa mais nova que tem orçamento (role até o preço); embaixo, a Minha empresa.
+      As peças vêm juntas: "Usar esta" liga ou desliga todas na tua Dust.</p>
+  </header>
+  <main>
+    <h2>Resposta com orçamento</h2>
+    <figure>
+      <figcaption><div><strong>Hoje</strong><span>Só o preço; a memória de cálculo aberta; Aprovar com borda</span></div>
+        <a href="/equipe?visual=hoje">Usar esta</a></figcaption>
+      <iframe src="/equipe?visual=hoje&amp;abrir=orcamento" title="Resposta como hoje" loading="lazy"></iframe>
+    </figure>
+    <figure>
+      <figcaption><div><strong>Rodada 4</strong><span>As partes que somam o preço, a memória recolhida e o Aprovar cheio, com o visto</span></div>
+        <a href="/equipe?visual=chave">Usar esta</a></figcaption>
+      <iframe src="/equipe?visual=chave&amp;abrir=orcamento" title="Resposta com as peças da rodada 4" loading="lazy"></iframe>
+    </figure>
+    <h2>Minha empresa</h2>
+    <figure>
+      <figcaption><div><strong>Hoje</strong><span>O nome Dust no alto; "Voltar ao chat" nos links da direita</span></div>
+        <a href="/empresa?visual=hoje">Usar esta</a></figcaption>
+      <iframe src="/empresa?visual=hoje" title="Minha empresa como hoje" loading="lazy"></iframe>
+    </figure>
+    <figure>
+      <figcaption><div><strong>Rodada 4</strong><span>O Voltar redondo à esquerda, onde o chat tem o menu</span></div>
+        <a href="/empresa?visual=chave">Usar esta</a></figcaption>
+      <iframe src="/empresa?visual=chave" title="Minha empresa com o Voltar redondo" loading="lazy"></iframe>
+    </figure>
+  </main>
+</body>
+</html>

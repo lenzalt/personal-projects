@@ -103,9 +103,117 @@ def parecidos(bruto: dict, arquivo: Path | None = None, limite: int = 3,
     return [p for *_, p in sorted(achados, key=lambda a: a[:2])[:limite]]
 
 
+def _e(texto: str) -> str:
+    return escape(texto).replace("\n", "<br>")  # tudo que veio de pessoas é escapado
+
+
+# No alto da folha, só na tela (some ao imprimir): volta para a Dust e para o arquivo de propostas
+_NAVEGACAO = """<nav class="navegacao" aria-label="Voltar">
+  <a href="/equipe"><span aria-hidden="true">←</span> Voltar para a Dust</a>
+  {extra}
+</nav>"""
+
+
+def pagina_lista(todas: list[Proposta], oficina: str, papel: bool = False) -> str:
+    """Todas as propostas aprovadas, da mais nova para a mais velha; cada uma abre a sua página.
+    Com a cara das telas da equipe (Minha empresa). papel=True (?estilo=papel): a 1ª versão, com
+    a cara da folha da proposta, que o Fernando achou que não combinava com a Dust (18/12/2026)."""
+    ordem = sorted(todas, key=lambda p: p.numero, reverse=True)
+    contagem = f"{len(todas)} proposta" + ("s" if len(todas) != 1 else "")
+    if papel:
+        return _lista_papel(ordem, oficina, contagem)
+    itens = "".join(
+        f'<li><a href="/proposta/{p.numero}">'
+        f'<span class="proposta-numero">nº {p.numero:04d}</span>'
+        f'<span class="proposta-cliente">{_e(p.cliente) or "Sem cliente"}</span>'
+        f'<span class="proposta-total">{_brl(p.item.preco_total)}</span>'
+        f'<span class="proposta-peca">{_e(p.item.descricao_peca)} · {p.item.quantidade}&nbsp;pç</span>'
+        f'<span class="proposta-data">{p.data:%d/%m/%Y}</span></a></li>'
+        for p in ordem)
+    lista = (f'<ul class="propostas">{itens}</ul>' if todas else
+             '<p class="intro">Quando a equipe aprova um orçamento no chat, a proposta aparece aqui.</p>')
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust AI · Propostas</title>
+  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#17191c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/oficina.css">
+  <script src="/static/chaves.js"></script>
+  <script src="/static/marca.js" defer></script>
+</head>
+<body>
+  <header class="topo">
+    <a class="voltar" href="/equipe" aria-label="Voltar ao chat" title="Voltar ao chat">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+    <a class="marca" href="/equipe">
+      <span class="marca-nome">Dust</span>
+      <span class="marca-sub">Propostas</span>
+    </a>
+    <nav class="topo-links">
+      <a class="botao-secundario" href="/equipe">Voltar ao chat</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Propostas aprovadas</h1>
+    <p class="intro">{contagem} de {_e(oficina)}, da mais nova para a mais velha.</p>
+    {lista}
+  </main>
+</body>
+</html>
+"""
+
+
+def _lista_papel(ordem: list[Proposta], oficina: str, contagem: str) -> str:
+    linhas = "".join(
+        f'<tr><td class="numero-proposta"><a href="/proposta/{p.numero}">nº {p.numero:04d}</a></td>'
+        f'<td class="num quando" data-rotulo="Data">{p.data:%d/%m/%Y}</td>'
+        f'<td>{_e(p.cliente) or "—"}</td><td class="peca">{_e(p.item.descricao_peca)}</td>'
+        f'<td class="num" data-rotulo="Total">{_brl(p.item.preco_total)}</td></tr>'
+        for p in ordem)
+    tabela = (f"""<table class="arquivo">
+      <thead><tr><th>Nº</th><th class="num quando">Data</th><th>Cliente</th><th>Peça</th><th class="num">Total</th></tr></thead>
+      <tbody>{linhas}</tbody>
+    </table>""" if ordem else
+              '<p class="vazio">Nenhuma proposta ainda. Quando a equipe aprova um orçamento no chat, ela aparece aqui.</p>')
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propostas · {_e(oficina)}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/proposta.css">
+</head>
+<body>
+{_NAVEGACAO.format(extra='')}
+<main class="folha">
+  <header>
+    <p class="oficina">{_e(oficina)}</p>
+    <h1>Propostas aprovadas</h1>
+    <p class="data">{contagem}, da mais nova para a mais velha</p>
+  </header>
+  <section>
+    {tabela}
+  </section>
+</main>
+</body>
+</html>
+"""
+
+
 def pagina(p: Proposta) -> str:
     """A proposta em HTML, pensada para imprimir em A4 (Salvar em PDF) e para ler no celular."""
-    e = lambda texto: escape(texto).replace("\n", "<br>")  # tudo que veio de pessoas é escapado
+    e = _e
     linhas_condicoes = [
         ("Prazo de entrega", p.prazo or "A combinar"),
         ("Pagamento", p.pagamento or "A combinar"),
@@ -127,6 +235,7 @@ def pagina(p: Proposta) -> str:
 <link rel="stylesheet" href="/static/proposta.css">
 </head>
 <body>
+{_NAVEGACAO.format(extra='<a href="/propostas">Todas as propostas</a>')}
 <div class="acoes">
   <button type="button" onclick="window.print()" aria-describedby="dica-pdf">Salvar em PDF ou imprimir</button>
   <p id="dica-pdf">Para salvar em PDF: na janela que abrir, troque o <strong>Destino</strong> (ou Impressora) para <strong>Salvar como PDF</strong>. No celular, use <strong>Compartilhar › Imprimir</strong> ou <strong>Salvar como PDF</strong>.</p>

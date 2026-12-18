@@ -37,6 +37,13 @@ def test_peso_barra_redonda_50x300_poliacetal():
     assert peso_barra_redonda("poliacetal", 50, 300) == pytest.approx(0.831, abs=0.001)
 
 
+def test_peso_de_peca_pequena_nao_vira_grama_inteiro():
+    # Caso da auditoria de 18/12/2026: π × 3² × 15 = 424,1 mm³ × 8,5 ÷ 1.000.000 = 0,003605 kg (3,6 g).
+    # Antes a conta usava 0,004 kg: 11% a mais de latão em cada pino.
+    assert peso_barra_redonda("latao", 6, 15) == 0.003605
+    assert peso_barra_redonda("aco_carbono", 50.8, 305) == 4.853  # acima de 1 kg, continua em gramas
+
+
 def test_peso_aluminio_e_mais_leve_que_aco():
     assert peso_barra_redonda("aluminio", 50, 300) < peso_barra_redonda("aco_carbono", 50, 300)
 
@@ -84,11 +91,25 @@ def test_orcamento_completo_eixo():
     assert r.custo_processos == 1100.00
     assert r.custo_terceiros == 150.00
     assert r.custo_total == 2350.00
-    assert r.preco_total == 3133.33          # 2.350 ÷ 0,75
-    assert r.preco_unitario == 156.67        # 3.133,33 ÷ 20
-    assert r.valor_impostos == 313.33
-    assert r.valor_margem == 470.00
+    assert r.preco_unitario == 156.67        # 2.350 ÷ 0,75 ÷ 20 = 156,666...
+    assert r.preco_total == 3133.40          # 156,67 × 20: a proposta fecha na multiplicação
+    assert r.valor_impostos == 313.34        # 10% de 3.133,40
+    assert r.valor_margem == 470.06          # o que sobra: 3.133,40 − 2.350 − 313,34
     assert len(r.linhas) == 3
+
+
+def test_preco_por_peca_vezes_quantidade_fecha_o_total():
+    # Caso da auditoria de 18/12/2026: 12 pç a R$ 165,39 davam total R$ 1.984,71 (165,39 × 12 = 1.984,68).
+    for qtd in (3, 7, 12, 45, 150):
+        r = calcular_orcamento(PedidoOrcamento(
+            descricao_peca="teste", quantidade=qtd,
+            materiais=[Material(descricao="Barra", peso_kg_por_peca=4.853, preco_kg=9.5, perda_percentual=5)],
+            operacoes=[Operacao(descricao="Torno", setup_horas=1.3, horas_por_peca=0.37, valor_hora=140)],
+            impostos_percentual=12, margem_percentual=20))
+        assert r.preco_total == _r(r.preco_unitario * qtd)
+        # e as partes somam o preço, sem sobrar nem faltar centavo
+        assert _r(r.custo_total + r.valor_impostos + r.valor_margem) == r.preco_total
+        assert r.valor_impostos == _r(r.preco_total * 0.12)  # o imposto é exato; o centavo fica na margem
 
 
 def test_setup_entra_uma_vez_por_lote():

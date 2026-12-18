@@ -15,6 +15,21 @@ body {
   line-height: 1.5;
 }
 
+/* Barra do alto (só na tela): volta para a Dust e, na proposta, para o arquivo de propostas */
+.navegacao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; max-width: 760px; margin: 0 auto; padding: 8px 12px 0; }
+.navegacao a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: #2f4858;
+  font-weight: 600;
+  text-decoration: none;
+}
+.navegacao a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.navegacao a:focus-visible { outline: 3px solid #4a90c2; outline-offset: 2px; border-radius: 4px; }
+
 .acoes { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
 .acoes p { max-width: 520px; margin: 0; font-size: 0.875rem; line-height: 1.45; color: #444; }
 .acoes button {
@@ -88,6 +103,22 @@ dl div { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 6p
 dt { color: #5f5f5a; }
 dd { margin: 0; }
 
+/* Todas as propostas (/propostas): a linha inteira abre a proposta */
+.folha:has(.arquivo, .vazio) { margin-top: 8px; }
+.arquivo th, .arquivo td { text-align: left; }
+.arquivo .num { text-align: right; }
+@media (min-width: 561px) { .arquivo th:not(:last-child), .arquivo td:not(:last-child) { padding-right: 16px; } }
+.arquivo .quando { text-align: left; }
+.arquivo tbody tr { position: relative; }
+.arquivo tbody tr:hover { background: #f6f6f3; }
+.numero-proposta { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.numero-proposta a { color: inherit; font-weight: 600; text-decoration: none; }
+.numero-proposta a::after { content: ""; position: absolute; inset: 0; }  /* o clique vale na linha toda */
+.numero-proposta a:focus-visible { outline: none; }
+.arquivo tbody tr:has(a:focus-visible) { outline: 3px solid #4a90c2; outline-offset: -3px; }
+.peca { color: #5f5f5a; }
+.vazio { margin: 0; color: #5f5f5a; }
+
 /* Celular: a tabela vira uma lista, cada valor com o seu rótulo */
 @media (max-width: 560px) {
   .folha { padding: 24px 20px; }
@@ -105,7 +136,7 @@ dd { margin: 0; }
 @page { size: A4; margin: 18mm; }
 @media print {
   body { background: #fff; font-size: 11pt; }
-  .acoes { display: none; }
+  .acoes, .navegacao { display: none; }
   .folha { max-width: none; margin: 0; padding: 0; }
   .aviso-ficticio { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

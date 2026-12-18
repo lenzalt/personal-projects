@@ -74,6 +74,12 @@
       <div class="lista-conversas" id="lista-conversas"></div>
       <p class="lateral-vazia" id="lateral-vazia">As conversas aparecem aqui depois da primeira pergunta.</p>
     </div>
+    <!-- o "⋯" de cada conversa abre este menu (popover: fecha com Esc ou tocando fora) -->
+    <div class="menu-conversa" id="menu-conversa" popover>
+      <button type="button" class="conta-item" data-acao="fixar">Fixar</button>
+      <button type="button" class="conta-item" data-acao="renomear">Renomear</button>
+      <button type="button" class="conta-item" data-acao="apagar">Apagar</button>
+    </div>
     <p class="lateral-nota">Ficam salvas só neste navegador, sem as fotos e PDFs.</p>
   </nav>
   <button type="button" class="fundo-lateral" id="fundo-lateral" tabindex="-1" aria-hidden="true"></button>

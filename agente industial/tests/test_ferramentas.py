@@ -11,7 +11,7 @@ from motor_ia.ferramentas import FERRAMENTAS, descrever_cadastro, esquema_simple
 
 OFICINA = carregar_oficina("exemplo")
 
-# O mesmo eixo da mensagem de teste (gabarito: R$ 4.507,32)
+# O mesmo eixo da mensagem de teste (gabarito: R$ 4.507,40)
 EIXO = {
     "descricao_peca": "Eixo SAE 1045 Ø50 x 500, pontas Ø40 h7",
     "quantidade": 20,
@@ -33,7 +33,7 @@ def test_cadastro_exemplo_e_ficticio():
 def test_orcamento_com_valores_do_cadastro_bate_com_o_gabarito():
     r = executar("calcular_orcamento", EIXO, OFICINA)
     assert "erro" not in r.para_ia
-    assert r.para_ia["preco_total"] == "R$ 4.507,32"
+    assert r.para_ia["preco_total"] == "R$ 4.507,40"
     assert r.para_ia["preco_por_peca"] == "R$ 225,37"
     assert "R$ 1.602,98" in r.para_tela          # material: 8,035 kg × 1,05 × 9,50 × 20
     assert "valores fictícios" in r.para_tela    # aviso sempre presente na oficina exemplo
@@ -41,7 +41,7 @@ def test_orcamento_com_valores_do_cadastro_bate_com_o_gabarito():
 
 def test_peso_informado_da_o_mesmo_resultado():
     pedido = {**EIXO, "materiais": [{"material": "aco_1045", "forma": "peso_informado", "peso_kg_por_peca": 8.035}]}
-    assert executar("calcular_orcamento", pedido, OFICINA).para_ia["preco_total"] == "R$ 4.507,32"
+    assert executar("calcular_orcamento", pedido, OFICINA).para_ia["preco_total"] == "R$ 4.507,40"
 
 
 def test_valor_dito_pela_pessoa_substitui_o_cadastro():

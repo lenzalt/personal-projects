@@ -20,11 +20,11 @@ def _pedido(**extras):
 def test_orcamento_traz_os_numeros_para_a_proposta():
     r = executar("calcular_orcamento", EIXO, OFICINA)
     assert r.orcamento["quantidade"] == 20
-    assert r.orcamento["preco_total"] == 4507.32
+    assert r.orcamento["preco_total"] == 4507.40
     # a tela mostra as partes alinhadas: os mesmos valores da memória, e somam o preço
     nomes = [nome for nome, _ in r.orcamento["partes"]]
     assert nomes == ["Material", "Processos", "Impostos 12%", "Margem 20%"]  # sem terceiros, a linha não aparece
-    assert abs(sum(valor for _, valor in r.orcamento["partes"]) - 4507.32) < 0.015
+    assert abs(sum(valor for _, valor in r.orcamento["partes"]) - 4507.40) < 0.015
     assert r.orcamento["ficticio"] == "Oficina Exemplo · valores fictícios"
 
 
@@ -38,7 +38,7 @@ def test_propostas_ganham_numeros_em_sequencia(tmp_path):
 
 def test_pagina_mostra_preco_de_venda_e_nao_mostra_custo(tmp_path):
     html = pagina(salvar(_pedido(), OFICINA, tmp_path / "p.jsonl"))
-    assert "R$ 4.507,32" in html and "R$ 225,37" in html
+    assert "R$ 4.507,40" in html and "R$ 225,37" in html
     assert "Custo" not in html and "Margem" not in html and "R$ 140" not in html
     assert "15 dias úteis" in html and "28 dias" in html
     assert "valores fictícios" in html          # oficina exemplo sempre avisa
@@ -99,7 +99,27 @@ def test_coluna_da_equipe_mostra_as_5_propostas_mais_novas(propostas_de_teste):
         salvar(_pedido(cliente=f"Cliente {n + 1}"), OFICINA, propostas_de_teste)
     lista = app.ultimas_propostas()
     assert [p["numero"] for p in lista] == [7, 6, 5, 4, 3]
-    assert lista[0]["cliente"] == "Cliente 7" and lista[0]["total"] == 4507.32
+    assert lista[0]["cliente"] == "Cliente 7" and lista[0]["total"] == 4507.40
+
+
+def test_pagina_com_todas_as_propostas(propostas_de_teste):
+    from propostas import listar, pagina_lista
+    for nome in ("Cliente A", "<b>Cliente B</b>", "Cliente C"):
+        salvar(_pedido(cliente=nome), OFICINA, propostas_de_teste)
+    for papel in (False, True):  # a de hoje e a 1ª versão, guardada em ?estilo=papel
+        html = pagina_lista(listar(propostas_de_teste), OFICINA.nome, papel=papel)
+        assert html.index("nº 0003") < html.index("nº 0002") < html.index("nº 0001")  # a mais nova primeiro
+        assert '/proposta/2"' in html and "3 propostas" in html and "R$ 4.507,40" in html
+        assert "<b>" not in html and "&lt;b&gt;Cliente B" in html
+        assert "aprova um orçamento no chat" in pagina_lista([], OFICINA.nome, papel=papel)
+
+
+def test_pagina_de_propostas_pede_login():
+    from fastapi.testclient import TestClient
+    import app
+    resposta = TestClient(app.app).get("/propostas", follow_redirects=False)
+    assert resposta.status_code == 303 and resposta.headers["location"] == "/entrar?volta=/propostas"
+    assert app.para_onde_voltar("/propostas") == "/propostas"
 
 
 def test_arquivo_de_propostas_estragado_nao_derruba_o_orcamento(propostas_de_teste):
@@ -108,4 +128,4 @@ def test_arquivo_de_propostas_estragado_nao_derruba_o_orcamento(propostas_de_tes
     with propostas_de_teste.open("a", encoding="utf-8") as f:
         f.write('{"item": {"descricao_peca": "Eixo cort')
     r = executar("calcular_orcamento", EIXO, OFICINA)
-    assert "erro" not in r.para_ia and r.orcamento["preco_total"] == 4507.32
+    assert "erro" not in r.para_ia and r.orcamento["preco_total"] == 4507.40

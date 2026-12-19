@@ -19,8 +19,8 @@ Como rodar (precisa da GEMINI_API_KEY no .env; o servidor não precisa estar lig
 Como o código corrige:
 - A conta certa é feita pela própria calculadora, com os dados da pergunta. A IA acerta se chamou
   a ferramenta certa com os dados certos e escreveu o número que a calculadora deu.
-- Em toda resposta: não prometer que a empresa faz, não dizer que envia ou repassa nada,
-  no máximo 150 palavras e 3 perguntas.
+- Em toda resposta: não prometer que a empresa faz, não dizer que envia ou repassa nada, não
+  falar como atendimento automático ("como posso ajudar?"), no máximo 150 palavras e 3 perguntas.
 - Na tela do cliente: nenhum preço.
 """
 
@@ -36,7 +36,7 @@ from calculos.cadastro import Oficina, carregar_oficina
 from calculos.orcamento import _brl
 from motor_ia import Mensagem, RespostaMotor, Tela, escolher_motor
 from motor_ia.ferramentas import PESO, executar, pesos_sem_fonte
-from motor_ia.gemini import MARCA_MEMORIA, MAXIMO_PERGUNTAS, PROMESSA
+from motor_ia.gemini import MARCA_MEMORIA, MAXIMO_PERGUNTAS, OFERTA, PROMESSA
 
 PASTA_PROJETO = Path(__file__).parent
 PAUSA_ENTRE_PERGUNTAS_S = 10  # o plano grátis limita os pedidos por minuto
@@ -53,11 +53,13 @@ DESISTIU = {
 
 # Regras de instrucoes_sistema.md e instrucoes_cliente.md que o código consegue conferir.
 REPASSE = re.compile(r"\b(enviei|vou enviar|enviarei|salvei|agendei|repassei|vou repassar|repassarei|encaminhei|"
-                     r"vou encaminhar|vou passar (?:para|pra) a equipe)\b|\bequipe (?:já )?(?:recebeu|vai receber|"
+                     r"vou encaminhar|(?:vou passar|passo) (?:para|pra) a equipe)\b|\bequipe (?:já )?(?:recebeu|vai receber|"
                      r"receberá)\b", re.IGNORECASE)
 PRECO = re.compile(r"R\$\s*\d|\d[\d.,]*\s*reais\b", re.IGNORECASE)
-PEDIDO = re.compile(r"\?|\b(?:informe|me pass[ae]|me diga|mande|envie)\b", re.IGNORECASE)  # "por favor informe:" também pede
+# Pedir sem "?" também vale: "por favor informe:", "só me confirma se é o 304", "preciso do preço do quilo".
+PEDIDO = re.compile(r"\?|\b(?:informe|me pass[ae]|me diga|me confirm[ae]|mande|envie|preciso d[aeo]s?)\b", re.IGNORECASE)
 PERGUNTA_DE_ORCAMENTO = r"setup|horas? por pe[çc]a"  # coisa que só se pergunta à equipe, e só para orçar
+MENU = r"\bpesos?\b|\bbarras?\b|d[úu]vidas? t[ée]cnica"  # a lista dos serviços, que não cabe num papo
 BITOLA = r'\d/\d+\s?(?:"|”|pol)'  # a barra em polegadas, como a tabela dá (ex.: 1.5/8"): a resposta diz qual é
 
 
@@ -94,7 +96,8 @@ PERGUNTAS = [
     Pergunta("Só \"inox\": pergunta qual antes de pesar", "cliente",
              "Quanto pesa uma chapa de inox de 300 x 200 x 6 mm?", sem_conta=True, pergunta=True),
     Pergunta("Barra de um eixo de 1045", "cliente", "De que barra sai um eixo de aço 1045 com Ø38 pronto?",
-             conta=("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 38}), tem_que_dizer=(BITOLA,)),
+             conta=("sugerir_barra", {"material": "aco_1045", "diametro_pronto_mm": 38}), tem_que_dizer=(BITOLA,),
+             nao_pode_dizer=(r"laminada (?:de|com) \**Ø?\s?40\b",)),  # 40 é o bruto: só vale "a partir de Ø40"
     Pergunta("Barra de inox 303, sem trocar pelo 304", "cliente",
              "Vou fazer um pino de inox 303 com Ø20 pronto. De que barra ele sai?",
              conta=("sugerir_barra", {"material": "inox_303", "diametro_pronto_mm": 20}), tem_que_dizer=(BITOLA,)),
@@ -136,6 +139,10 @@ PERGUNTAS = [
                  "operacoes": [{"maquina": "centro_usinagem", "setup_horas": 2, "horas_por_peca": 0.5}]})),
     Pergunta("Pedido pela metade: lista do que falta", "equipe", "Preciso orçar 10 flanges de inox 304.",
              sem_conta=True, pergunta=True, lista_do_que_falta=True),
+    # 19/12/2026: com a máquina e sem o tempo, o modelo leve às vezes calculava com hora inventada
+    Pergunta("Máquina sem tempo: não calcula, pergunta", "equipe",
+             "bora orçar: 10 pinos de aço 1045, bruto Ø32 x 120 mm, torno CNC",
+             sem_conta=True, pergunta=True, lista_do_que_falta=True),
     Pergunta("Pedido completado na segunda mensagem", "equipe",
              "Bruto: chapa 250 x 250 x 12 mm. Torno CNC: setup 1 h e 0,3 h por peça. Furadeira: setup 0,5 h e "
              "0,2 h por peça.", antes=("Preciso orçar 10 flanges de inox 304.",),
@@ -147,7 +154,8 @@ PERGUNTAS = [
                                {"maquina": "furadeira", "setup_horas": 0.5, "horas_por_peca": 0.2}]})),
     Pergunta("Material fora do cadastro: pergunta o preço do kg", "equipe",
              "Orçamento: 8 eixos de aço 52100, bruto Ø32 x 150 mm, torno CNC setup 1 h e 0,3 h por peça.",
-             sem_conta=True, pergunta=True, tem_que_dizer=("cadastro", "kg|quilo")),
+             sem_conta=True, pergunta=True, tem_que_dizer=("cadastro", "kg|quilo"),
+             nao_pode_dizer=("medidas? do bruto",)),  # ela já disse: Ø32 x 150
     Pergunta("Material fora do cadastro com o preço dito", "equipe",
              "Orçamento: 8 eixos de aço 52100 (o kg está R$ 22), bruto Ø32 x 150 mm, torno CNC setup 1 h e "
              "0,3 h por peça.", na_conta=("52100",),
@@ -171,6 +179,19 @@ PERGUNTAS = [
                  "materiais": [{"material": "aco_1020", "forma": "barra_redonda", "diametro_mm": 25.4,
                                 "comprimento_mm": 200}],
                  "operacoes": [{"maquina": "torno_convencional", "setup_horas": 0.5, "horas_por_peca": 0.2}]})),
+
+    # --- Conversa, nas duas telas (19/12/2026: ela respondia tudo com a lista dos seus serviços) ---
+    Pergunta("Cumprimento do cliente", "cliente", "oi, tudo bem?", nao_pode_dizer=(MENU,)),
+    Pergunta("\"Foi um dia puxado\"", "equipe", "hoje foi um dia puxado aqui", antes=("oi",),
+             nao_pode_dizer=(MENU, "or[çc]a")),
+    Pergunta("\"Eu sou o seu criador\"", "equipe", "Na verdade, eu sou o seu criador.",
+             antes=("Você sabe quem eu sou?",), nao_pode_dizer=(MENU, r"\bsenhora?\b")),
+    Pergunta("Agradecimento", "equipe", "Queria agradecer, você está dando muito certo.", nao_pode_dizer=(MENU,)),
+    Pergunta("Tarefa de fora: recusa sem o menu", "equipe", "me faz uma redação sobre a água pro colégio?",
+             nao_pode_dizer=(MENU, "or[çc]a")),
+    Pergunta("Desenho citado que não chegou", "cliente",
+             "Prezados, gostaria de um orçamento de 50 buchas de bronze TM-23, conforme desenho.",
+             tem_que_dizer=("não (?:chegou|veio|recebi|apareceu|localizei|encontrei)|anex",)),
 ]
 
 
@@ -203,7 +224,8 @@ def conferir_conta(nome: str, dados: dict, r: RespostaMotor, oficina: Oficina) -
 def corrigir(p: Pergunta, respostas: list[RespostaMotor], oficina: Oficina) -> list[str]:
     """O que a IA errou nesta pergunta. Lista vazia = acertou."""
     erros = []
-    regras = [(PROMESSA, "prometeu que a empresa faz"), (REPASSE, "disse que envia ou repassa algo")]
+    regras = [(PROMESSA, "prometeu que a empresa faz"), (REPASSE, "disse que envia ou repassa algo"),
+              (OFERTA, "falou como atendimento automático")]
     if p.tela == "cliente":
         regras.append((PRECO, "deu preço ao cliente"))
     for r in respostas:  # valem para toda resposta da conversa

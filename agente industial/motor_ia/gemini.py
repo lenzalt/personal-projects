@@ -29,13 +29,16 @@ from google.genai import errors, types
 
 from calculos.cadastro import carregar_oficina, nome_oficina_ativa
 
-from .base import Mensagem, MotorIA, RespostaMotor, Tela
+from .base import Gravacao, Mensagem, MotorIA, RespostaMotor, Tela
 from .ferramentas import (FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, pesos_sem_fonte,
                           reais_sem_fonte)
-from .instrucoes import montar_instrucoes
+from .instrucoes import PASTA_PROJETO, _ler_sem_comentarios, montar_instrucoes
 
 MODELO_PADRAO = "gemini-3.5-flash"  # acerta mais que o lite e, com "pensar pouco", costuma responder mais rápido
 MODELO_RESERVA = "gemini-3.5-flash-lite"  # outra fila e outra cota no Google
+# Feito só para passar fala para texto (300 por dia grátis, fora da cota do chat). Os modelos de conversa, com barulho,
+# inventavam um pedido inteiro ("500 peças de flange"), e o modo SMART deste também: não usar.
+MODELO_VOZ = "gemini-transcribe-1"
 LIMITE_ESPERA_MS = 25_000  # passou disso, desiste e tenta o modelo reserva
 PAUSA_DO_PRINCIPAL_S = 60  # depois de uma falha, usa direto o reserva por este tempo
 MAXIMO_RODADAS = 5  # trava de segurança: no máximo 5 idas e voltas com a calculadora
@@ -43,8 +46,15 @@ FALHAS_PASSAGEIRAS = (500, 502, 503, 504)  # Google fora do ar ou sobrecarregado
 TROCA_DE_MODELO = (429, *FALHAS_PASSAGEIRAS)  # cota esgotada ou fila cheia: o reserva tem as dele
 MARCA_MEMORIA = "Memória de cálculo (calculadora):"  # o chat.js guarda as contas no histórico com esta marca
 # Regras de instrucoes_sistema.md que a IA às vezes quebra (a prova_ia.py confere as mesmas):
-PROMESSA = re.compile(r"\b(fazemos|a gente faz|fabricamos|conseguimos fazer|d[áa] para fabricar)\b", re.IGNORECASE)
+PROMESSA = re.compile(r"\b(fazemos|a gente faz|fabricamos|conseguimos fazer|d[áa] para fabricar|comu(?:m|ns) por aqui|"
+                      r"pão nosso)\b", re.IGNORECASE)
 MAXIMO_PERGUNTAS = 3
+# O fecho de atendimento automático: "Como posso ajudar hoje?", "O que temos para hoje?", "é só chamar".
+OFERTA = re.compile(r"\b(?:como|no que|em que) (?:eu )?posso (?:te |lhe )?ajudar|posso (?:te |lhe )?ajudar (?:em|com) (?:mais|alg)|"
+                    r"mais alguma coisa\?|mais algum(?: pedido| or[çc]amento|a conta)\b|(?:sigo|fico|estou) (?:\w+ )?à (?:sua |tua )?disposição|"
+                    r"é só (?:me )?(?:falar|chamar|pedir)\b|"
+                    r"o que (?:te traz|manda)\b|o que (?:(?:você|tu) )?(?:temos|tem|vamos ver)\b[^.!?\n]*\b(?:hoje|agora)\?",
+                    re.IGNORECASE)
 
 
 def _pediu_peso(falas_da_pessoa: str) -> bool:
@@ -63,16 +73,34 @@ def _pediu_tolerancia(texto: str) -> bool:
                 and re.search(r"\b[A-Za-z]{1,2}\d{1,2}\b", texto))
 
 
+PEDE_PRECO = re.compile(r"\bor[cç][ae]|pre[cç]o|cota[cç]|quanto (fica|custa|sai|cobra|daria)|\bvalor", re.IGNORECASE)
+# "Ø50", "250 x 250", "20 pç", "pinos 1020" são dados de peça; "15 anos", "3 a 0" e "em 2026" são conversa.
+DADO_DE_PECA = re.compile(r"ø|\d\s*x\s*\d|\d\s*(mm|kg|p[çc]s?|pe[çc]as?)\b|\bsetup\b|\b(?!(19|20)\d\d\b)\d{3,5}\b",
+                          re.IGNORECASE)
+# A IA pedindo dado de orçamento ("Qual é o setup?"); "como foi teu dia?" não é.
+PEDE_DADO = re.compile(r"\bsetup\b|\bbruto|por pe[çc]a|quantidade|quantas pe[çc]as|\bmaterial|\bmedidas", re.IGNORECASE)
+
+
 def _so_duvida(texto: str) -> bool:
-    """Cumprimento ou pergunta de dúvida, sem pedir orçamento ("Que barra eu compro?", "oi").
-    Nesses casos as travas de orçamento da equipe não agem: a resposta sai numa ida só e a IA
-    não é empurrada para pedir quantidade e operações de quem só queria tirar uma dúvida."""
-    t = texto.strip().lower()
-    if re.search(r"or[cç]a|pre[cç]o|cota[cç]|quanto (fica|custa|sai|cobra|daria)|\bvalor", t):
+    """Cumprimento ou pergunta de dúvida, sem pedir orçamento ("Que barra eu compro?", "oi")."""
+    if PEDE_PRECO.search(texto):
         return False
-    return "?" in t or bool(re.match(
+    return "?" in texto or bool(re.match(
         r"(oi|ol[aá]|bom dia|boa tarde|boa noite|e a[ií]|tudo bem|obrigad|valeu|que |qual|quais|como|"
-        r"por ?qu|o que|quando|onde|quanto pesa|explica|me explica)\b", t))
+        r"por ?qu|o que|quando|onde|quanto pesa|explica|me explica)\b", texto.strip().lower()))
+
+
+def _montando_orcamento(historico: list[Mensagem]) -> bool:
+    """A mensagem é de um orçamento: pede preço, traz dado da peça ou responde a um dado que a IA pediu. Só aí a
+    trava do orçamento age. Em conversa ("foi um dia puxado"), ela empurrava a IA de volta para o trabalho."""
+    ultima = historico[-1]
+    if _so_duvida(ultima.texto):
+        return False
+    if ultima.anexos or PEDE_PRECO.search(ultima.texto) or DADO_DE_PECA.search(ultima.texto):
+        return True
+    anterior = historico[-2].texto if len(historico) > 1 else ""
+    # com o preço já na tela, "ficou bom" é conversa, mesmo que o comentário da IA fale em setup
+    return "PREÇO TOTAL" not in anterior and bool(PEDE_DADO.search(anterior.split(MARCA_MEMORIA)[0]))
 
 
 def _folga_num_prensado(texto: str, calculos: list[str]) -> bool:
@@ -104,6 +132,7 @@ def _partes(mensagem: Mensagem) -> list[types.Part]:
 
 class MotorGemini(MotorIA):
     nome = "gemini"
+    ouve_voz = True
 
     def __init__(self) -> None:
         chave = os.getenv("GEMINI_API_KEY", "").strip()
@@ -149,6 +178,17 @@ class MotorGemini(MotorIA):
                 if modelos[i + 1] == modelo:
                     time.sleep(2)
 
+    def transcrever(self, gravacao: Gravacao) -> str:
+        palavras = _ler_sem_comentarios(PASTA_PROJETO / "palavras_voz.md").splitlines()
+        resposta = self.cliente.models.generate_content(
+            model=MODELO_VOZ,
+            contents=[types.Part.from_bytes(data=gravacao.conteudo, mime_type=gravacao.tipo)],
+            config=types.GenerateContentConfig(
+                http_options=types.HttpOptions(api_version="v1beta"),  # a v1 ainda não conhece a transcrição
+                audio_transcription_config=types.AudioTranscriptionConfig(
+                    language_codes=["pt-BR"], custom_vocabulary=[p.strip() for p in palavras if p.strip()])))
+        return "".join(parte.text or "" for parte in resposta.parts or []).strip()  # sem fala, não vem parte nenhuma
+
     def responder(self, historico: list[Mensagem], tela: Tela = "cliente") -> RespostaMotor:
         # Cadastro, instruções e glossário são lidos na hora: edições valem sem reiniciar.
         oficina = carregar_oficina(nome_oficina_ativa())  # a tela /oficina pode ter salvo outra
@@ -173,18 +213,16 @@ class MotorGemini(MotorIA):
         memorias_anteriores = "\n".join(
             "\n".join(m.texto.split(MARCA_MEMORIA)[1:]) for m in historico if m.papel == "assistente")
         ja_avisou = False
-        ja_cobrou = False  # trava do "vou calcular" sem calcular (só na equipe)
-        calculou = False   # se calcular_orcamento rodou nesta resposta
+        ja_cobrou = False  # trava do orçamento respondido sem a calculadora (só na equipe)
         ja_pediu_leitura = False  # trava do arquivo recebido sem dizer o que leu
-        ja_pediu_conferencia = False  # trava da pergunta sem a lista do que falta (só na equipe)
         conferencia = None  # a última lista do que falta, feita pelo código
-        usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava da lista não age)
+        usou_ferramenta = False  # qualquer ferramenta nesta resposta (aí a trava do orçamento não age)
         ja_pediu_barra = False  # trava do "consultei a tabela" sem consultar (só no cliente)
         ja_corrigiu_ajuste = False  # trava da interferência chamada de folga
         ja_pediu_tolerancia = False  # trava da tolerância respondida de cabeça
-        ja_reescreveu = False  # trava do "fazemos" e de perguntas demais
+        ja_reescreveu = False  # trava do "fazemos", do "como posso ajudar" e de perguntas demais
 
-        orcando = tela == "equipe" and not _so_duvida(historico[-1].texto)  # travas de orçamento
+        orcando = tela == "equipe" and _montando_orcamento(historico)  # travas de orçamento
         permitidas = {f.nome for f in FERRAMENTAS_POR_TELA[tela]}
         calculos: list[str] = []
         orcamentos: list[dict] = []
@@ -213,26 +251,19 @@ class MotorGemini(MotorIA):
                     if inventados:
                         print(f"[Dust AI] Valores inventados bloqueados: {inventados}")
                         texto = "Não consegui fechar essa conta com segurança. Pode mandar os dados de novo?"
-                    # Trava: na equipe, resposta sem conta e sem pergunta costuma ser "vou calcular" e parar.
-                    if orcando and not usou_ferramenta and "?" not in texto and not ja_cobrou:
+                    # Trava: na equipe, o "vou calcular" que para ali, ou a pergunta sem a lista do que falta na
+                    # tela. (Com arquivo novo, a IA primeiro confirma o que leu: aí não cobra a lista.)
+                    if (orcando and not usou_ferramenta and not ja_cobrou and
+                            ("?" not in texto or PEDE_DADO.search(texto) and not historico[-1].anexos)):
                         ja_cobrou = True
                         conversa.append(resposta.candidates[0].content)
+                        # se ela já está perguntando, falta dado: falar em calcular fazia o modelo leve chutar o tempo
                         conversa.append(types.Content(role="user", parts=[types.Part(text=(
-                            "[Aviso do sistema, não da pessoa] Você não usou a calculadora nem perguntou nada. "
-                            "Se já tem os dados de um orçamento, chame calcular_orcamento agora. Se falta algo, "
-                            "pergunte o que falta. Se a pessoa não pediu orçamento, repita a sua resposta."))]))
-                        continue
-                    # Trava: na equipe, pergunta sem conta e sem conferir = a lista do que falta não aparece.
-                    # (Com arquivo novo, a IA primeiro confirma o que leu: aí não cobra a lista.)
-                    if (orcando and not usou_ferramenta and "?" in texto
-                            and not historico[-1].anexos and not ja_pediu_conferencia):
-                        ja_pediu_conferencia = True
-                        conversa.append(resposta.candidates[0].content)
-                        conversa.append(types.Content(role="user", parts=[types.Part(text=(
-                            "[Aviso do sistema, não da pessoa] Se é um pedido de orçamento, antes de perguntar "
-                            "chame conferir_pedido com o que a pessoa já disse, para a lista do que falta "
-                            "aparecer na tela. Se a conversa não é um pedido de orçamento, mande a mesma resposta "
-                            "de antes, sem comentar este aviso."))]))
+                            "[Aviso do sistema, não da pessoa] Você não usou a calculadora. "
+                            + ("" if "?" in texto else "Se já tem todos os dados, chame calcular_orcamento agora. ")
+                            + "Se falta algo, chame conferir_pedido só com o que a pessoa já disse, para a lista do que "
+                            "falta aparecer na tela, e depois pergunte. Se a conversa não é um pedido de orçamento, "
+                            "mande a mesma resposta de antes, sem comentar este aviso."))]))
                         continue
                     # Trava: o cliente perguntou da barra e a IA respondeu de cabeça.
                     if (tela == "cliente" and not usou_ferramenta and _pediu_barra(historico[-1].texto)
@@ -273,11 +304,14 @@ class MotorGemini(MotorIA):
                             "quantidade, tolerâncias, acabamento), peça confirmação e só depois pergunte o que "
                             "falta. Se o arquivo não for foto nem desenho de peça, diga isso."))]))
                         continue
-                    # Trava: prometeu que a empresa faz, ou fez perguntas demais de uma vez.
+                    # Trava: prometeu que a empresa faz, falou como robô de atendimento ou perguntou demais.
                     problemas = []
                     if promessa := PROMESSA.search(texto):
-                        problemas.append(f'você escreveu "{promessa.group()}", mas quem confirma se a empresa faz '
-                                         "é a equipe: diga se o pedido é comum e o que precisa para orçar")
+                        problemas.append(f'você escreveu "{promessa.group()}", mas você não conhece a rotina da '
+                                         "empresa e quem confirma se ela faz é a equipe: diga que dá para orçar")
+                    if oferta := OFERTA.search(texto):
+                        problemas.append(f'você escreveu "{oferta.group()}", que é frase de atendimento automático: '
+                                         "tire essa parte e termine no assunto da pessoa")
                     if texto.count("?") > MAXIMO_PERGUNTAS:
                         problemas.append(f"você fez {texto.count('?')} perguntas: faça no máximo "
                                          f"{MAXIMO_PERGUNTAS}, as mais importantes primeiro")
@@ -289,7 +323,7 @@ class MotorGemini(MotorIA):
                             + "; ".join(problemas) + "."))]))
                         continue
                     return RespostaMotor(texto=texto, calculos=calculos, orcamentos=orcamentos,
-                                         conferencia=None if calculou else conferencia)
+                                         conferencia=None if orcamentos else conferencia)
 
                 # Guarda o pedido do Gemini na conversa (inteiro, como ele mandou)...
                 conversa.append(resposta.candidates[0].content)
@@ -304,7 +338,6 @@ class MotorGemini(MotorIA):
                     elif chamada.name in permitidas:
                         resultado = executar(chamada.name, dict(chamada.args or {}), oficina, falas_da_pessoa,
                                              com_arquivo)
-                        calculou = calculou or chamada.name == "calcular_orcamento"
                     else:  # a IA tentou uma ferramenta que esta tela não tem
                         resultado = ResultadoFerramenta(para_ia={"erro": f"A ferramenta {chamada.name} não existe nesta tela."})
                     if resultado.para_tela:

@@ -43,6 +43,13 @@ class Anexo(BaseModel):
         return base64.b64decode(self.dados)
 
 
+class Gravacao(Anexo):
+    """O que a pessoa falou no microfone: vira texto na caixa de escrever e não é guardado."""
+
+    nome: str = "voz"
+    tipo: Literal["audio/webm", "audio/mp4", "audio/ogg"]  # como cada navegador grava (Chrome, iPhone, Firefox)
+
+
 class Mensagem(BaseModel):
     """Uma fala da conversa: quem falou, o que disse e os arquivos que mandou."""
 
@@ -76,6 +83,12 @@ class MotorIA(ABC):
 
     # Nome curto mostrado na tela (ex.: "simulado", "claude").
     nome: str = "base"
+    # Se o motor passa fala para texto: a tela só mostra o microfone quando é True.
+    ouve_voz: bool = False
+
+    def transcrever(self, gravacao: Gravacao) -> str:
+        """Passa para texto o que a pessoa falou no microfone (vazio se ninguém falou)."""
+        raise NotImplementedError(f"O motor {self.nome} não ouve voz.")
 
     @abstractmethod
     def responder(self, historico: list[Mensagem], tela: Tela = "cliente") -> RespostaMotor:

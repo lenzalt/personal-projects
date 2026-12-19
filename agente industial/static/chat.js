@@ -21,6 +21,8 @@ const botaoAnexar = document.getElementById("botao-anexar");
 const campoArquivo = document.getElementById("campo-arquivo");
 const areaPendentes = document.getElementById("anexos-pendentes");
 const listaPendentes = document.getElementById("anexos-lista");
+const botaoFalar = document.getElementById("botao-falar");
+const avisoVoz = document.getElementById("voz-aviso");
 
 const MAXIMO_ANEXOS = 3;                 // por conversa (o servidor confere de novo)
 const TAMANHO_MAXIMO_PDF = 5 * 1024 * 1024;
@@ -259,6 +261,8 @@ fetch("/api/status")
     seloMotor.textContent = texto;
     seloMotor.title = dica;
     seloMotor.hidden = false;
+    // o navegador só libera o microfone em https ou neste computador (127.0.0.1)
+    botaoFalar.hidden = !(dados.voz && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     if (tela === "cliente") dados.equipe ? mostrarTrocaDeTela() : tirarTrocaDeTela();
   })
   .catch(() => {});
@@ -629,6 +633,134 @@ document.addEventListener("paste", (evento) => {
   adicionarArquivos(arquivos);
 });
 
+// --- Falar em vez de digitar (19/12/2026) --------------------------------------
+// O navegador grava, o servidor passa para texto (/api/voz) e o texto cai na caixa. Quem envia é a pessoa,
+// depois de conferir: com barulho, a IA já ouviu "120 eixos" no lugar de "20 eixos". A gravação não é guardada.
+const MAXIMO_VOZ_S = 120;
+const MUDO_DB = -66;  // microfone mudo nem vai para a IA; um microfone fraco, com a pessoa falando, dá uns -40
+// Som cru: com a pessoa longe do microfone, o tratamento do navegador (tirar ruído, mexer no volume) fez errar mais palavras
+const SOM_CRU = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+const ERROS_MICROFONE = {
+  NotAllowedError: "O navegador bloqueou o microfone. Libere nas permissões do site, ao lado do endereço, e toque no microfone de novo.",
+  NotFoundError: "Não achei nenhum microfone neste aparelho.",
+};
+let cancelarVoz = () => {};  // o que o × e o Esc fazem agora: apagar a gravação ou parar de esperar o texto
+
+const nivelVoz = document.getElementById("voz-nivel");
+for (let i = 0; i < 120; i++) nivelVoz.append(document.createElement("i"));
+
+function avisarVoz(texto, erro = false) {
+  avisoVoz.textContent = texto;
+  avisoVoz.classList.toggle("erro", erro);
+}
+
+function estadoDaVoz(estado) {  // "gravando", "escrevendo" ou nada: o CSS troca os botões pela linha da voz
+  if (estado) formulario.dataset.voz = estado;
+  else delete formulario.dataset.voz;
+}
+
+async function comecarAFalar() {
+  botaoFalar.disabled = true;
+  avisarVoz("");
+  const som = new AudioContext();  // antes de pedir o microfone: o iPhone só liga o som dentro do toque
+  let microfone, gravador;
+  try {
+    microfone = await navigator.mediaDevices.getUserMedia({ audio: SOM_CRU });
+    gravador = new MediaRecorder(microfone, { audioBitsPerSecond: 128000 });  // com 32 mil, a voz de longe errava mais; 2 minutos dão uns 2 MB
+  } catch (erro) {
+    console.error(erro);
+    microfone?.getTracks().forEach((faixa) => faixa.stop());
+    som.close();
+    avisarVoz(ERROS_MICROFONE[erro.name] || "Não consegui ligar o microfone. Veja se outro programa está usando e tente de novo.", true);
+    return;
+  } finally {
+    botaoFalar.disabled = false;
+  }
+
+  const medidor = som.createAnalyser();
+  som.createMediaStreamSource(microfone).connect(medidor);
+  const onda = new Float32Array(medidor.fftSize);
+  const tempo = document.getElementById("voz-tempo");
+  const pedacos = [];
+  const inicio = Date.now();
+  let maiorDb = -Infinity, cancelou = false;
+  for (const grao of nivelVoz.children) grao.style.height = "";
+  tempo.textContent = "0:00";
+  const relogio = setInterval(() => {
+    medidor.getFloatTimeDomainData(onda);
+    const db = 20 * Math.log10(Math.hypot(...onda) / Math.sqrt(onda.length));
+    maiorDb = Math.max(maiorDb, db);
+    const grao = nivelVoz.firstElementChild;  // o mais antigo volta para o fim com o volume de agora
+    grao.style.height = `${3 + 25 * Math.min(1, Math.max(0, (db + 60) / 45))}px`;  // -60 dB: quarto quieto; -15: voz forte
+    nivelVoz.append(grao);
+    const s = Math.floor((Date.now() - inicio) / 1000);
+    tempo.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= MAXIMO_VOZ_S && gravador.state === "recording") gravador.stop();
+  }, 100);
+
+  gravador.addEventListener("dataavailable", (evento) => pedacos.push(evento.data));
+  gravador.addEventListener("stop", () => {  // ✓, ×, tempo máximo ou microfone desligado no meio
+    clearInterval(relogio);
+    microfone.getTracks().forEach((faixa) => faixa.stop());  // apaga a luz do microfone
+    const mudo = som.state === "running" && maiorDb < MUDO_DB;
+    som.close();
+    if (!cancelou && !mudo) return passarParaTexto(new Blob(pedacos, { type: gravador.mimeType }));
+    estadoDaVoz(null);
+    avisarVoz(mudo && !cancelou ? "Não ouvi nada. Confira se o microfone está ligado e fale mais perto dele." : "", true);
+    botaoFalar.focus();
+  });
+  cancelarVoz = () => { cancelou = true; gravador.stop(); };
+  const pronto = document.getElementById("voz-pronto");
+  pronto.onclick = () => gravador.stop();
+  gravador.start();
+  estadoDaVoz("gravando");
+  avisarVoz("Ouvindo. Toque no ✓ quando terminar. Use só dados de teste: no plano grátis, o Google pode usar a gravação.");
+  pronto.focus();
+}
+
+async function passarParaTexto(gravacao) {
+  const espera = new AbortController();
+  cancelarVoz = () => espera.abort();
+  estadoDaVoz("escrevendo");
+  avisarVoz("Escrevendo o que você falou…");
+  document.getElementById("voz-cancelar").focus();
+  try {
+    const resposta = await fetch("/api/voz", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tipo: gravacao.type.split(";")[0], dados: await paraBase64(gravacao) }),
+      signal: espera.signal,
+    });
+    if (!resposta.ok) throw new Error(`Servidor respondeu ${resposta.status}`);
+    const { texto } = await resposta.json();
+    if (texto) {  // entra onde está o cursor, sem apagar o que a pessoa já tinha escrito
+      const colado = /\S$/.test(campo.value.slice(0, campo.selectionStart));
+      campo.setRangeText((colado ? " " : "") + texto, campo.selectionStart, campo.selectionEnd, "end");
+    }
+    estadoDaVoz(null);
+    ajustarAltura();
+    avisarVoz(texto ? "Confira os números antes de enviar." : "Não entendi nenhuma fala. Tente de novo, mais perto do microfone.", !texto);
+    campo.focus();
+  } catch (erro) {
+    estadoDaVoz(null);
+    if (espera.signal.aborted) { avisarVoz(""); botaoFalar.focus(); return; }
+    console.error(erro);
+    avisarVoz("Não consegui passar a fala para texto. ", true);
+    const denovo = document.createElement("button");  // a gravação continua aqui: não precisa falar tudo outra vez
+    denovo.type = "button";
+    denovo.textContent = "Tentar de novo";
+    denovo.addEventListener("click", () => passarParaTexto(gravacao));
+    avisoVoz.append(denovo);
+    denovo.focus();
+  }
+}
+
+botaoFalar.addEventListener("click", comecarAFalar);
+document.getElementById("voz-cancelar").addEventListener("click", () => cancelarVoz());
+formulario.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && formulario.dataset.voz) cancelarVoz();
+});
+
 function ajustarAltura() {
   campo.style.height = "auto";
   const borda = campo.offsetHeight - campo.clientHeight; // a borda também conta na altura
@@ -712,10 +844,11 @@ async function enviar(texto, anexos) {
 formulario.addEventListener("submit", (evento) => {
   evento.preventDefault();
   const texto = campo.value.trim();
-  if ((!texto && !pendentes.length) || esperando) return;
+  if ((!texto && !pendentes.length) || esperando || formulario.dataset.voz) return;  // gravando: o Enter não envia
   const anexos = pendentes;
   pendentes = [];
   mostrarPendentes();
+  avisarVoz("");
   campo.value = "";
   ajustarAltura();
   enviar(texto, anexos);
@@ -734,6 +867,7 @@ function limparConversa() {
   historico = [];
   pendentes = [];
   mostrarPendentes();
+  if (!formulario.dataset.voz) avisarVoz("");
   conversa.querySelectorAll(".mensagem").forEach((el) => el.remove());
 }
 

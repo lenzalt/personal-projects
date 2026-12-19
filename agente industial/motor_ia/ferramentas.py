@@ -132,9 +132,9 @@ class EntradaConferencia(Bruto):
         default=None, description=(
             "Só se a pessoa disse as medidas do BRUTO (a barra ou chapa comprada, com sobremetal) ou o "
             "peso. Medida da peça pronta (ex.: \"Ø40 x 250 pronto\") NÃO é bruto: deixe forma e medidas vazias."))
-    descricao_peca: str | None = Field(default=None, description=(
+    descricao_peca: str = Field(description=(  # obrigatório: sem isso o modelo leve esquecia de preencher
         "Qual é a peça, com as medidas que a pessoa deu (ex.: Flange inox 304, Eixo Ø40 x 250). "
-        "Preencha sempre que a pessoa disse o nome da peça."))
+        "Texto vazio só se ela não disse que peça é."))
     quantidade: int | None = Field(default=None, gt=0)
     material_do_cliente: bool = Field(default=False, description="true se o cliente fornece o material.")
     preco_kg: float | None = Field(default=None, description="Só se a pessoa disse o preço do kg.")
@@ -300,6 +300,92 @@ def _conferir_valores_ditos(entrada: EntradaOrcamento, falas_da_pessoa: str) -> 
             "o material não estiver no cadastro, pergunte o valor à pessoa.")
 
 
+# Número com unidade de tempo ("0,25 h", "40 min"), ou sem unidade nenhuma e que não seja medida nem quantidade.
+TEMPO = re.compile(r"(\d[\d.,]*)(?:\s*(h(?:oras?|rs?|s)?|min(?:utos?)?|seg(?:undos?)?)\b"
+                   r"|(?![\d.,]*\s*(?:mm|kg|%|x\b|p[çc]|pe[çc])))", re.IGNORECASE)
+PARTE_DA_HORA = {"h": 1, "m": 60, "s": 3600}
+# Número sem unidade só vale como tempo em "setup 1 e 0,3 por peça" ou na resposta seca "1 e 0,2".
+LINHA_DE_TEMPO = re.compile(r"\bsetup|\btempo|\bhora|\bmin|por pe[çc]a|^[\s\d.,;/e+-]+$", re.IGNORECASE)
+# Por extenso ("uma hora e meia", "quinze minutos", "metade do tempo") o código não converte: confia na IA.
+TEMPO_POR_EXTENSO = re.compile(r"\b(?:uma?|duas|dois|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|"
+                               r"trinta|quarenta|cinquenta|meia)\s+(?:horas?|minutos?|min)\b|\be meia\b|"
+                               r"\bmetade\b|\bdobr[oa]\b", re.IGNORECASE)
+
+
+def _horas_ditas(falas_da_pessoa: str, quantidade: int) -> set[float]:
+    """Os tempos, em horas, que podem ter saído do que a pessoa escreveu."""
+    horas: set[float] = set()
+    for linha in falas_da_pessoa.splitlines():
+        fala_de_tempo = LINHA_DE_TEMPO.search(linha)
+        for numero, unidade in TEMPO.findall(linha):
+            for n in _numeros_no_texto(numero):
+                if unidade:
+                    horas.add(n / PARTE_DA_HORA[unidade[0].lower()])
+                elif fala_de_tempo:
+                    horas |= {n, n / 60}
+        horas |= {int(h) + int(m) / 60 for h, m in  # "1h30", "1:30", "1 h e 30 min"
+                  re.findall(r"\b(\d{1,2})\s*(?:h|horas?|:)\s*(?:e\s*)?(\d{1,2})(?![.,]?\d)", linha, re.IGNORECASE)}
+        horas |= {1 / int(n) for n in  # "4 peças por hora"
+                  re.findall(r"(\d+)\s*(?:p[çc]s?|pe[çc]as?)?\s*(?:por|/)\s*h", linha, re.IGNORECASE) if int(n)}
+    if re.search(r"\btotal|\blote|\btud|\btod[ao]s|\b[ao]s\s+\d", falas_da_pessoa, re.IGNORECASE):  # "8 h para o lote"
+        horas |= {h / quantidade for h in horas}
+    return horas
+
+
+def _conferir_tempos_ditos(entrada: EntradaOrcamento, oficina: Oficina, falas_da_pessoa: str) -> None:
+    """Trava contra tempo inventado. Em 19/12/2026, com "10 pinos, torno CNC" e nenhum tempo dito, o modelo leve pôs
+    horas por conta própria (ou zero, ou nenhuma máquina): saía um preço errado com cara de certo."""
+    horas = _horas_ditas(falas_da_pessoa, entrada.quantidade)
+    por_extenso = TEMPO_POR_EXTENSO.search(falas_da_pessoa)
+    errados = []
+    for o in entrada.operacoes:
+        if not (o.setup_horas or o.horas_por_peca):
+            errados.append(f"{o.maquina} com tempo zero")
+        elif not por_extenso:  # 3% de folga: 40 min pode vir como 0,67 h
+            errados += [f"{o.maquina} com {_n(valor)} h" for valor in (o.setup_horas, o.horas_por_peca)
+                        if valor and not any(abs(valor - h) <= 0.03 * h for h in horas)]
+    if (not entrada.operacoes and not re.search(r"\bs[óo] (?:o |a )?mat[ée]ria", falas_da_pessoa, re.IGNORECASE)
+            and any(re.search(rf"\b{re.escape(m.nome.split()[0])}", falas_da_pessoa, re.IGNORECASE)
+                    for m in oficina.maquinas.values())):
+        errados.append("nenhuma máquina, mas a pessoa citou")
+    if errados:
+        raise ValueError(
+            f"Tempo de máquina que a pessoa não disse: {'; '.join(errados)}. Nunca estime nem use zero. Se ela não disse, "
+            "chame conferir_pedido com o que ela já disse e pergunte o setup e as horas por peça. Se disse em minutos, "
+            "converta com 4 casas (5 min = 0,0833 h); se disse vários tempos, mande cada um numa operação, sem somar.")
+
+
+def _completar_comprimento(entrada: EntradaConferencia, falas_da_pessoa: str) -> None:
+    """A IA às vezes esquece o comprimento de "bruto Ø32 x 120", e a lista pedia de novo o que a pessoa já disse.
+    Em metro, em centímetro ou com ponto ("1.500") não adivinha: continua na lista do que falta."""
+    if entrada.forma == "barra_redonda" and entrada.diametro_mm and entrada.comprimento_mm is None:
+        diametro = _n(entrada.diametro_mm).replace(",", "[.,]")
+        dito = re.search(rf"(?<![\d.,]){diametro}\s*(?:mm\s*)?x\s*(\d+(?:,\d+)?)(?!\d|[.,]\d|\s*(?:c?m|metros?)\b)",
+                         falas_da_pessoa, re.IGNORECASE)
+        if dito:
+            entrada.comprimento_mm = float(dito.group(1).replace(",", "."))
+
+
+ACEITOU = re.compile(r"\b(?:sim|pode(?:mos)?|isso|ess[ae]|confirm\w*|serve|ok|beleza|fechado|mesm[ao])\b", re.IGNORECASE)
+
+
+def _bruto_nao_dito(entrada: EntradaOrcamento, falas_da_pessoa: str) -> str | None:
+    """O bruto da conta quando alguma medida dele a pessoa não escreveu. Em 19/12/2026, para "pino Ø32 x 120", o modelo
+    leve calculava com a barra que ele mesmo tinha sugerido, sem contar. O peso fica de fora (vem somado, por lote...)."""
+    antes, _, ultima = falas_da_pessoa.rpartition("\n")
+    if antes and ACEITOU.search(ultima):  # "pode ser a trefilada": já respondeu à sugestão, não pergunta de novo
+        return None
+    ditos = _numeros_no_texto(falas_da_pessoa)
+    ditos |= {int(inteiro or 0) + int(a) / int(b) for inteiro, a, b in  # bitola em polegada: 1.5/16"
+              re.findall(r"(?:(\d+)[\s.]+)?(\d+)/(\d+)", falas_da_pessoa) if int(b)}
+    ditos |= {n * unidade for n in ditos for unidade in (10, 25.4, 1000)}  # cm, polegada e metro viram mm
+    for m in entrada.materiais:
+        if m.forma != "peso_informado" and any(
+                not any(abs(getattr(m, campo) - n) < 0.05 for n in ditos) for campo in MEDIDAS_POR_FORMA[m.forma]):
+            return _medidas_bruto(m)
+    return None
+
+
 def _so_disse_ferro(falas_da_pessoa: str) -> bool:
     """"Ferro" sozinho pode ser aço carbono ou ferro fundido (pesos diferentes): precisa perguntar."""
     return (bool(re.search(r"\bferro\b", falas_da_pessoa, re.IGNORECASE))
@@ -383,7 +469,8 @@ def _calcular_peso(entrada: EntradaPeso, oficina: Oficina) -> ResultadoFerrament
             "quantidade": entrada.quantidade,
             "peso_total_kg": _n(total),
             # Lido logo antes de a IA escrever: é aqui que o modelo leve mais obedece.
-            "aviso": ("A conta do peso já aparece para a pessoa abaixo da sua resposta. "
+            "aviso": ("A conta do peso já aparece para a pessoa abaixo da sua resposta. Comece pelo peso, em "
+                      "algarismos, como está aqui. "
                       "Se a pessoa for cliente: o preço é feito pela equipe da empresa; peça só dados "
                       "da peça (desenho ou foto, medidas, acabamento, prazo), nunca máquinas nem tempos, "
                       "e não diga que vai enviar ou repassar nada."),
@@ -478,13 +565,26 @@ def _calcular_orcamento(entrada: EntradaOrcamento, oficina: Oficina) -> Resultad
     partes += [[f"Impostos {_n(resultado.impostos_percentual)}%", resultado.valor_impostos],
                [f"Margem {_n(resultado.margem_percentual)}%", resultado.valor_margem]]
 
+    # O código acha o que mais custou e a IA só comenta. Vai só o nome: com a linha inteira, ela trocava a máquina.
+    maior = max(resultado.linhas, key=lambda linha: linha.valor)
+    porcento = round(100 * maior.valor / (resultado.preco_total or 1))
+    # Ela culpava o setup em quase toda conta, mesmo quando ele era a menor parte das horas.
+    setup = sum(o.setup_horas for o in operacoes)
+    horas = setup + entrada.quantidade * sum(o.horas_por_peca for o in operacoes)
+    sobre_o_setup = (f"O setup foi a maior parte do tempo de máquina ({_n(setup)} h de {_n(horas)} h)."
+                     if setup > horas / 2 else "O setup foi a menor parte do tempo de máquina: não fale dele.")
     return ResultadoFerramenta(
         para_ia={
             "preco_total": _brl(resultado.preco_total),
             "preco_por_peca": _brl(resultado.preco_unitario),
             "custo_total": _brl(resultado.custo_total),
+            "o_que_mais_custou": f"{re.split('[:,]', maior.descricao)[0]}, {porcento}% do preço total",
             "memoria_de_calculo": memoria,
-            "aviso": "A memória de cálculo já aparece para a pessoa logo abaixo da sua resposta. Não a repita.",
+            "aviso": ("O preço e a memória de cálculo já aparecem para a pessoa logo abaixo da sua resposta: não os "
+                      "repita, nem os dados da peça, que ela acabou de dizer. Comente em 1 ou 2 frases, como colega que "
+                      "olhou a conta junto: o que mais custou, só com o que está nesse campo, e, se algo ficou de fora, "
+                      f"o quê. {sobre_o_setup} Você não conhece o preço do mercado: não diga se ficou caro, barato ou "
+                      "competitivo."),
         },
         para_tela=memoria,
         orcamento={"descricao_peca": resultado.descricao_peca, "quantidade": resultado.quantidade,
@@ -532,9 +632,10 @@ def _conferir_pedido(entrada: EntradaConferencia, oficina: Oficina) -> Resultado
     for o in entrada.operacoes:
         maquina = oficina.maquinas.get(o.maquina)
         nome = maquina.nome if maquina else o.maquina.replace("_", " ")
+        zerado = o.setup_horas == o.horas_por_peca == 0  # a IA põe zero quando a pessoa não disse o tempo
         faltando = [nome_campo for nome_campo, vazio in (
-            ("setup", o.setup_horas is None),
-            ("horas por peça", o.horas_por_peca is None),
+            ("setup", o.setup_horas is None or zerado),
+            ("horas por peça", o.horas_por_peca is None or zerado),
             ("valor da hora (máquina fora do cadastro)", maquina is None and o.valor_hora is None),
         ) if vazio]
         if faltando:
@@ -546,9 +647,9 @@ def _conferir_pedido(entrada: EntradaConferencia, oficina: Oficina) -> Resultado
         para_ia={
             "falta": falta,
             "ja_tem": tenho,
-            "aviso": ("Esta lista já aparece na tela para a pessoa. Se falta algo, pergunte tudo o que "
-                      "falta numa mensagem só e curta, sem repetir a lista. Se não falta nada, chame "
-                      "calcular_orcamento agora."),
+            "aviso": ("Esta lista já aparece na tela para a pessoa. Se falta algo, comece pelo que ela contou da peça e "
+                      "peça o que falta numa ou duas frases, como colega, sem repetir a lista nem fazer tópicos. Se "
+                      "não falta nada, chame calcular_orcamento agora."),
         },
         conferencia={"tenho": tenho, "falta": falta},
     )
@@ -566,23 +667,25 @@ def _caso_barra(material: str, d: float, trefilada: bool) -> tuple[list[str], di
     linhas = [f"Barra {tipo}:",
               f"  sobremetal de referência {_n(faixa[0])}" + ("" if um_valor else f" a {_n(faixa[1])}")
               + f" mm no diâmetro: bruto de Ø{_n(minimo)}" + ("" if um_valor else f" a Ø{_n(maximo)}") + " mm"]
-    dados: dict[str, Any] = {"tipo": tipo, "bruto_minimo_mm": minimo, "bruto_maximo_mm": maximo}
+    dados: dict[str, Any] = {"tipo": tipo}
+    # Sem barra na tabela, o campo barra (que a IA copia na resposta) diz o que fazer. O bruto vai só dentro
+    # da frase: solto, a IA escrevia "barra laminada de Ø40", e Ø40 é o bruto, não uma barra que se compra.
+    a_partir = f"a partir de Ø{_n(minimo)} mm"
     compra = barras.faixa_de_compra(material, trefilada)
     if compra and not (compra[0] <= minimo <= compra[1]):
         linhas.append(f"  fora da faixa comum de compra (Ø{_n(compra[0])} a Ø{_n(compra[1])} mm): consultar o fornecedor")
         dados["fora_da_faixa_de_compra"] = True
-        dados["barra"] = "fora da faixa comum de compra: consultar o fornecedor"
+        dados["barra"] = f"{a_partir}, fora da faixa comum de compra: consultar o fornecedor"
         return linhas, dados
-    # Sem barra na tabela, o campo barra (que a IA copia na resposta) diz o que fazer.
     tabela = barras.BITOLAS.get((material, trefilada))
     if tabela is None:
         linhas.append("  bitola: confirmar com o fornecedor (não há tabela de medidas desse material)")
-        dados["barra"] = "bitola a confirmar com o fornecedor"
+        dados["barra"] = f"{a_partir}, bitola a confirmar com o fornecedor"
         return linhas, dados
     barra = barras.menor_bitola(tabela, minimo)
     if barra is None:
         linhas.append(f"  passa da maior bitola da tabela ({tabela[-1][0]}): consultar o fornecedor")
-        dados["barra"] = "maior que a tabela: consultar o fornecedor"
+        dados["barra"] = f"{a_partir}, maior que a tabela: consultar o fornecedor"
         return linhas, dados
     linhas.append(f"  menor barra comercial que serve: {barra[0]} (Ø{_n(barra[1])} mm)")
     dados["barra"] = f"{barra[0]} (Ø{_n(barra[1])} mm)"
@@ -590,7 +693,9 @@ def _caso_barra(material: str, d: float, trefilada: bool) -> tuple[list[str], di
     if abaixo and abaixo[1] - faixa[0] > 0:
         limite = round(abaixo[1] - faixa[0], 2)
         linhas.append(f"  na barra {abaixo[0]} (Ø{_n(abaixo[1])} mm) cabe peça até Ø{_n(limite)} mm")
-        dados["peca_maxima_na_barra_menor"] = f"Ø{_n(limite)} mm na barra {abaixo[0]}"
+        # frase inteira: só com o número, a IA disse que esse limite era o da barra indicada
+        dados["barra_menor"] = (f"se a peça puder ter até Ø{_n(limite)} mm, serve a barra menor, "
+                                f"{abaixo[0]} (Ø{_n(abaixo[1])} mm)")
     return linhas, dados
 
 
@@ -755,8 +860,9 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
     """Roda a ferramenta pedida pela IA. Erro vira mensagem para a IA corrigir ou perguntar.
 
     falas_da_pessoa: tudo o que a pessoa escreveu na conversa. Quando vem, a calculadora
-    recusa valores (hora, preço do kg, margem...) e tipos de material que a pessoa não disse.
-    com_arquivo: a conversa tem desenho ou foto; aí o tipo do material pode ter vindo do arquivo."""
+    recusa valores (hora, preço do kg, margem...), tempos e tipos de material que a pessoa não disse, e
+    manda a IA avisar que bruto usou quando a medida não foi dita.
+    com_arquivo: a conversa tem desenho ou foto; aí o tipo do material e as medidas podem ter vindo do arquivo."""
     ferramenta = next((f for f in FERRAMENTAS if f.nome == nome), None)
     if ferramenta is None:
         return ResultadoFerramenta(para_ia={"erro": f"Ferramenta desconhecida: {nome}"})
@@ -774,7 +880,16 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
                 f"({TIPOS_A_PERGUNTAR[familia][1]}...) antes de calcular: o peso, a barra e o preço podem mudar.")
         if falas_da_pessoa is not None and isinstance(entrada, EntradaOrcamento):
             _conferir_valores_ditos(entrada, falas_da_pessoa)
-        return ferramenta.funcao(entrada, oficina)
+            _conferir_tempos_ditos(entrada, oficina, falas_da_pessoa)
+        if falas_da_pessoa is not None and isinstance(entrada, EntradaConferencia):
+            _completar_comprimento(entrada, falas_da_pessoa)
+        resultado = ferramenta.funcao(entrada, oficina)
+        if (falas_da_pessoa is not None and not com_arquivo and isinstance(entrada, EntradaOrcamento)
+                and (bruto := _bruto_nao_dito(entrada, falas_da_pessoa))):
+            resultado.para_ia["bruto_sem_confirmar"] = (
+                f"Você calculou com {bruto}, e a pessoa não escreveu essa medida. Se ela ainda não confirmou, comece a "
+                "resposta dizendo que bruto você usou e pergunte se é esse mesmo, porque o preço muda.")
+        return resultado
     except ValidationError as erro:  # dado no formato errado (vem antes: também é um ValueError)
         problemas = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in erro.errors())
         return ResultadoFerramenta(para_ia={"erro": f"Dados inválidos: {problemas}"})
@@ -823,6 +938,6 @@ def descrever_cadastro(oficina: Oficina) -> str:
         "você não os vê e nunca deve citá-los de cabeça.",
     ]
     if oficina.ficticio:
-        linhas.append("Este cadastro é de DEMONSTRAÇÃO, com valores fictícios. "
-                      "Sempre que der um preço, diga que é um exemplo com valores fictícios.")
+        linhas.append("Este cadastro é de DEMONSTRAÇÃO, com valores fictícios. A tela já avisa isso junto de cada preço: "
+                      "não repita na resposta, só explique se perguntarem.")
     return "\n".join(linhas)

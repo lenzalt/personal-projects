@@ -294,6 +294,8 @@ button { cursor: pointer; }
 [data-estado="inicio"] .conversa { display: none; }
 [data-estado="conversa"] .inicio,
 [data-estado="conversa"] .sugestoes { display: none; }
+/* na conversa o palco ocupa a janela toda: a barra de rolagem fica na ponta direita, não no meio */
+[data-estado="conversa"] .palco { max-width: none; padding: 0; }
 
 /* a poeira sobe para a direita: desloca meio espaço dela para a palavra ficar no centro */
 .inicio .marca-dust { display: none; }  /* tirado em 09/12/2026: outras IAs não têm logo na tela vazia */
@@ -339,19 +341,23 @@ button { cursor: pointer; }
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 -16px;      /* a barra de rolagem fica na borda, o texto na coluna */
-  padding: 16px 16px 24px;
-  display: flex;
-  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--suave) 70%, var(--fundo)) transparent;  /* 3:1 nos dois temas */
+  /* a coluna de 688px começa onde começa a caixa de escrever; assim a largura da barra não desalinha as duas */
+  padding: 16px 16px 24px max(16px, (100% - 688px) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, 688px);
+  align-content: start;
   gap: 28px;
 }
+.conversa:focus-visible { outline-offset: -2px; }  /* encosta na borda da janela: por fora, a moldura sairia cortada */
 
 .mensagem {
   white-space: pre-wrap;          /* respeita as quebras de linha das respostas */
   overflow-wrap: anywhere;        /* palavras longas não estouram a largura */
 }
 .mensagem-usuario {
-  align-self: flex-end;
+  justify-self: end;
   max-width: 85%;
   padding: 12px 18px;
   border-radius: 20px;
@@ -447,7 +453,7 @@ button { cursor: pointer; }
   box-shadow: 0 10px 40px -12px var(--sombra-caixa); /* descola a caixa do fundo com poeira */
 }
 .composicao:focus-within { border-color: var(--linha-forte); }
-[data-estado="conversa"] .composicao { margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
+[data-estado="conversa"] .composicao { width: min(100% - 32px, 688px); margin: 0 auto calc(12px + env(safe-area-inset-bottom)); }
 .composicao textarea {
   min-width: 0;
   min-height: 52px;
@@ -463,7 +469,9 @@ button { cursor: pointer; }
 }
 [data-estado="conversa"] .composicao textarea { min-height: 32px; }
 .composicao textarea::placeholder { color: var(--suave); }
-.composicao-botoes { display: flex; justify-content: space-between; }
+.composicao-botoes { display: flex; gap: 4px; }
+.composicao-botoes .botao-mandar, .botao-falar { margin-left: auto; }
+.botao-falar:not([hidden]) + .botao-mandar { margin-left: 0; }  /* o microfone fica ao lado do enviar */
 .botao-anexar, .botao-mandar {
   width: 44px;
   height: 44px;
@@ -478,6 +486,24 @@ button { cursor: pointer; }
 .botao-anexar:disabled { opacity: 0.4; cursor: not-allowed; }
 .botao-mandar { background: var(--texto); color: var(--fundo); }
 .botao-mandar:disabled { opacity: 0.4; cursor: not-allowed; }
+.botao-falar[hidden] { display: none; }
+
+/* Falar em vez de digitar (19/12/2026, chat.js). Gravando, a linha da voz toma o lugar dos botões. O nível mostra
+   que o microfone está ouvindo: calado, uma fila de grãos parados; com a voz, eles sobem. */
+.voz { display: none; align-items: center; gap: 10px; }
+.composicao[data-voz] .voz { display: flex; animation: surgir 0.6s var(--entrada) both; }
+.composicao[data-voz] .composicao-botoes { display: none; }
+.voz button { flex: none; }
+.voz-nivel { flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; overflow: hidden; }
+.voz-nivel i { flex: none; width: 3px; height: 3px; border-radius: 2px; background: var(--detalhe); }
+.voz-tempo { color: var(--suave); font-size: 0.875rem; font-variant-numeric: tabular-nums lining-nums; }
+.voz .pensando { display: none; flex: 1; }
+.composicao[data-voz="escrevendo"] .pensando { display: inline-flex; }
+.composicao[data-voz="escrevendo"] :is(.voz-nivel, .voz-tempo, #voz-pronto) { display: none; }
+.voz-aviso { margin: 2px 6px 4px 0; font-size: 0.85rem; color: var(--suave); text-wrap: pretty; }
+.voz-aviso:empty { margin: -2px 0 0; }  /* vazio não ocupa nada (desconta o espaço entre as linhas) */
+.voz-aviso.erro { color: var(--erro); }
+.voz-aviso button { display: block; min-height: 44px; padding: 0; border: none; background: none; color: var(--texto); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Botões de texto (proposta): 44 px de altura mínima para o dedo acertar no celular */
 .botao-enviar, .botao-secundario {
@@ -1135,4 +1161,6 @@ button { cursor: pointer; }
   /* sem movimento, os grãos parados não diriam nada: aparece o texto */
   .pensando { display: none; }
   .pensando-texto { position: static; width: auto; height: auto; overflow: visible; clip: auto; color: var(--suave); }
+  .voz-nivel { visibility: hidden; }  /* o aviso "Ouvindo" e o tempo já dizem que está gravando */
+  .composicao[data-voz="escrevendo"] .pensando { display: none; }
 }

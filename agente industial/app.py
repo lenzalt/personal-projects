@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field, model_validator
 import propostas
 from calculos.cadastro import Oficina, carregar_oficina, nome_oficina_ativa, salvar_oficina
 from motor_ia import Mensagem, RespostaMotor, Tela, escolher_motor
-from motor_ia.base import MAXIMO_ANEXOS_POR_CONVERSA
+from motor_ia.base import MAXIMO_ANEXOS_POR_CONVERSA, Gravacao
 
 PASTA_PROJETO = Path(__file__).parent
 PASTA_TELA = PASTA_PROJETO / "static"
@@ -158,6 +158,16 @@ def conversar(pedido: PedidoChat, request: Request) -> RespostaChat:
                         motor=motor.nome)
 
 
+@app.post("/api/voz")
+def ouvir(gravacao: Gravacao) -> dict:
+    """A fala do microfone vira texto para a caixa de escrever. A gravação não é guardada."""
+    try:
+        return {"texto": motor.transcrever(gravacao)}
+    except Exception as erro:
+        print(f"[Dust AI] Erro na voz do motor '{motor.nome}': {erro!r}")
+        raise HTTPException(status_code=502, detail="Não consegui passar a fala para texto.") from erro
+
+
 @app.post("/api/propostas", dependencies=[Depends(exigir_login)])
 def aprovar_proposta(pedido: propostas.PedidoProposta) -> dict:
     # o preço vem do navegador: só vira proposta se o carimbo do servidor bate (ninguém mudou os números)
@@ -222,8 +232,8 @@ def salvar_cadastro(oficina: Oficina) -> dict:
 
 @app.get("/api/status")
 def status(request: Request) -> dict:
-    """A tela usa isto para mostrar qual motor está ligado e, só para a equipe, a troca de tela."""
-    return {"motor": motor.nome, "equipe": logado(request)}
+    """A tela usa isto para mostrar qual motor está ligado, o microfone e, só para a equipe, a troca de tela."""
+    return {"motor": motor.nome, "voz": motor.ouve_voz, "equipe": logado(request)}
 
 
 # Arquivos da tela (CSS, JavaScript) e a página inicial

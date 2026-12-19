@@ -143,11 +143,36 @@
       <label for="campo-mensagem" class="so-leitor">Sua mensagem</label>
       <textarea id="campo-mensagem" rows="2" maxlength="8000"
                 placeholder="Descreva a peça: material, medidas, quantidade…"></textarea>
+      <p class="voz-aviso" id="voz-aviso" role="status"></p>
+      <!-- Falar em vez de digitar (19/12/2026): enquanto grava, esta linha fica no lugar dos botões de baixo -->
+      <div class="voz" role="group" aria-label="Gravação da sua fala">
+        <button type="button" class="botao-anexar" id="voz-cancelar" aria-label="Cancelar e apagar a gravação" title="Cancelar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <span class="voz-nivel" id="voz-nivel" aria-hidden="true"></span>
+        <span class="pensando" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="voz-tempo" id="voz-tempo" aria-hidden="true">0:00</span>
+        <button type="button" class="botao-mandar" id="voz-pronto" aria-label="Pronto: escrever o que eu falei" title="Pronto">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
       <div class="composicao-botoes">
         <button type="button" class="botao-anexar" id="botao-anexar"
                 aria-label="Anexar foto ou desenho (imagem ou PDF)" title="Anexar foto ou desenho">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
             <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="botao-anexar botao-falar" id="botao-falar" hidden
+                aria-label="Falar em vez de digitar" title="Falar em vez de digitar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M12 3.5a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0V6.500a3 3 0 0 0-3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"
                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>

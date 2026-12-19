@@ -46,6 +46,13 @@ def test_respostas_reais_da_primeira_rodada():
     trocada = executar("sugerir_barra", {"material": "inox_304", "diametro_pronto_mm": 20}, OFICINA).para_tela
     errada = RespostaMotor(texto='Sai de uma barra trefilada de 13/16" (Ø20,64 mm).', calculos=[trocada])
     assert prova_ia.corrigir(_pergunta("Barra de inox 303, sem trocar pelo 304"), [errada], OFICINA)
+    # 19/12/2026, modelo reserva: o bruto escrito como se fosse uma barra que se compra, e o jeito certo.
+    p = _pergunta("Barra de um eixo de 1045")
+    conta = [executar(*p.conta, OFICINA).para_tela]
+    trefilada = ' mm ou uma barra trefilada de 1.9/16" (Ø39,69 mm).'
+    assert prova_ia.corrigir(p, [RespostaMotor(texto="Use a laminada de **Ø40" + trefilada, calculos=conta)], OFICINA)
+    assert prova_ia.corrigir(p, [RespostaMotor(texto="Use uma barra laminada a partir de Ø40" + trefilada,
+                                               calculos=conta)], OFICINA) == []
 
 
 def test_a_correcao_confere_o_preco_do_orcamento():

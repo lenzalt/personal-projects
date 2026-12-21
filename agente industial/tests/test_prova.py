@@ -42,6 +42,8 @@ def test_respostas_reais_da_primeira_rodada():
         "1. As **medidas do material bruto** (ou o peso por peça).\n2. As **máquinas/operações** necessárias, com "
         "o tempo de **setup** (em horas) e o **tempo de usinagem por peça** (em horas)."))
     assert prova_ia.corrigir(_pergunta("Pedido pela metade: lista do que falta"), [certa], OFICINA) == []
+    certa.texto = "Me conta as medidas do bruto e quais máquinas vão rodar nelas, com o setup."  # 20/12/2026: idem
+    assert prova_ia.corrigir(_pergunta("Pedido pela metade: lista do que falta"), [certa], OFICINA) == []
     # ...e um erro de verdade da IA: trocou o inox 303 pelo 304 (saiu o sobremetal do 304).
     trocada = executar("sugerir_barra", {"material": "inox_304", "diametro_pronto_mm": 20}, OFICINA).para_tela
     errada = RespostaMotor(texto='Sai de uma barra trefilada de 13/16" (Ø20,64 mm).', calculos=[trocada])

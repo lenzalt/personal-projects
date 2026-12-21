@@ -72,8 +72,19 @@ def test_erro_que_nao_e_passageiro_nao_tenta_de_novo(monkeypatch):
     assert motor.cliente.models.chamadas == 1
 
 
-def _motor_com_respostas(textos):
-    """Motor com um Google de mentira que devolve estes textos, um por chamada, sem ferramentas."""
+def _chamada(nome, **args):
+    """A IA pedindo uma ferramenta em vez de responder com texto."""
+    from types import SimpleNamespace
+
+    from google.genai import types
+
+    chamada = types.FunctionCall(name=nome, args=args, id="1")
+    return SimpleNamespace(function_calls=[chamada], text=None, candidates=[SimpleNamespace(
+        content=types.Content(role="model", parts=[types.Part(function_call=chamada)]))])
+
+
+def _motor_com_respostas(respostas):
+    """Motor com um Google de mentira que devolve estas respostas, uma por pedido: texto, _chamada() ou uma falha."""
     from types import SimpleNamespace
 
     from google.genai import types
@@ -82,9 +93,13 @@ def _motor_com_respostas(textos):
 
     def gerar(conversa, config):
         pedidos.append(list(conversa))
-        texto = textos[len(pedidos) - 1]
-        conteudo = types.Content(role="model", parts=[types.Part(text=texto)])
-        return SimpleNamespace(function_calls=None, text=texto, candidates=[SimpleNamespace(content=conteudo)])
+        resposta = respostas[len(pedidos) - 1]
+        if isinstance(resposta, Exception):
+            raise resposta
+        if not isinstance(resposta, str):
+            return resposta
+        conteudo = types.Content(role="model", parts=[types.Part(text=resposta)])
+        return SimpleNamespace(function_calls=None, text=resposta, candidates=[SimpleNamespace(content=conteudo)])
 
     motor = MotorGemini.__new__(MotorGemini)
     motor.nome_oficina = "exemplo"
@@ -232,29 +247,73 @@ def test_aviso_da_lista_nao_age_quando_a_ia_ja_usou_ferramenta():
 
 
 def test_tempo_inventado_nao_vira_preco_e_a_lista_do_que_falta_fica_na_tela():
-    from types import SimpleNamespace
-
-    from google.genai import types
-
     from motor_ia.base import Mensagem
 
-    def chamar(nome, **args):
-        chamada = types.FunctionCall(name=nome, args=args, id="1")
-        return SimpleNamespace(function_calls=[chamada], text=None, candidates=[SimpleNamespace(
-            content=types.Content(role="model", parts=[types.Part(function_call=chamada)]))])
-
     barra = {"material": "aco_1045", "forma": "barra_redonda", "diametro_mm": 32, "comprimento_mm": 120}
-    respostas = [
-        chamar("calcular_orcamento", descricao_peca="Pino", quantidade=10, materiais=[barra],
-               operacoes=[{"maquina": "torno_cnc", "setup_horas": 1, "horas_por_peca": 0.05}]),
-        chamar("conferir_pedido", descricao_peca="Pino", quantidade=10, operacoes=[{"maquina": "torno_cnc"}], **barra),
-        SimpleNamespace(function_calls=None, text="Quanto de setup e por peça?", candidates=[]),
-    ]
-    motor, _ = _motor_com_respostas([])
-    motor._gerar = lambda conversa, config: respostas.pop(0)
+    motor, _ = _motor_com_respostas([
+        _chamada("calcular_orcamento", descricao_peca="Pino", quantidade=10, materiais=[barra],
+                 operacoes=[{"maquina": "torno_cnc", "setup_horas": 1, "horas_por_peca": 0.05}]),
+        _chamada("conferir_pedido", descricao_peca="Pino", quantidade=10, operacoes=[{"maquina": "torno_cnc"}], **barra),
+        "Quanto de setup e por peça?",
+    ])
     resposta = motor.responder([Mensagem(papel="usuario", texto="10 pinos 1045 Ø32 x 120, torno CNC")], "equipe")
     assert resposta.orcamentos == [] and resposta.calculos == []
     assert resposta.conferencia["falta"] == ["Torno CNC: setup, horas por peça"]
+
+
+def _orcar_pinos(diametro_usado, *depois):
+    """A pessoa pede pinos Ø32 x 120 e a IA calcula com este diâmetro; depois vêm estas respostas do Google."""
+    from motor_ia.base import Mensagem
+
+    motor, pedidos = _motor_com_respostas([
+        _chamada("calcular_orcamento", descricao_peca="Pino", quantidade=10,
+                 materiais=[{"material": "aco_1045", "forma": "barra_redonda", "diametro_mm": diametro_usado,
+                             "comprimento_mm": 120}],
+                 operacoes=[{"maquina": "torno_cnc", "setup_horas": 0.5, "horas_por_peca": 1}]), *depois])
+    pedido = "10 pinos 1045 Ø32 x 120, torno CNC, 30 min de setup e 1 h por peça"
+    return motor.responder([Mensagem(papel="usuario", texto=pedido)], "equipe").texto, pedidos
+
+
+def test_o_codigo_pergunta_do_bruto_que_a_pessoa_nao_disse():
+    # 20/12/2026, modelo reserva: calculava com a barra que ele mesmo tinha sugerido e não contava, nem avisado.
+    for depois in ("O torno pesou mais.", errors.APIError(503, {"error": {"message": "teste"}})):
+        texto, _ = _orcar_pinos(33.34, depois)  # vale até quando o Google cai depois da conta
+        assert "**barra redonda Ø33,34 x 120 mm**" in texto and "É isso mesmo?" in texto
+    assert _orcar_pinos(32, "O torno pesou mais.")[0] == "O torno pesou mais."  # medida dita: não pergunta
+
+
+def test_maquina_fora_da_conta_pede_para_refazer():
+    texto, pedidos = _orcar_pinos(32, "O centro de usinagem pesou mais.", "O torno pesou mais.")
+    assert texto == "O torno pesou mais."
+    assert "Centro de usinagem CNC" in pedidos[2][-1].parts[0].text
+
+
+def test_resposta_vazia_do_google_pede_de_novo_uma_vez():
+    from motor_ia.base import Mensagem
+
+    ola = [Mensagem(papel="usuario", texto="ola")]
+    motor, _ = _motor_com_respostas(["", "Olá, tudo bem?"])
+    assert motor.responder(ola, "cliente").texto == "Olá, tudo bem?"
+    motor, pedidos = _motor_com_respostas(["", ""])
+    assert motor.responder(ola, "cliente").texto.startswith("Não recebi resposta")
+    assert len(pedidos) == 2
+
+
+def test_grafia_antiga_sai_atualizada():
+    from motor_ia.base import Mensagem
+
+    # 20/12/2026: "a oficina não pára nem no fim de semana?". Nome de gente fica como está.
+    motor, _ = _motor_com_respostas(["A oficina não pára? Boa idéia, fica tranqüilo: os vôos vêem a Andréia."])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="hoje é domingo")], "cliente")
+    assert resposta.texto == "A oficina não para? Boa ideia, fica tranquilo: os voos veem a Andréia."
+
+
+def test_a_marca_do_arquivo_nao_aparece_na_resposta():
+    from motor_ia.base import Mensagem
+
+    motor, _ = _motor_com_respostas(["[Arquivo enviado: desenho]\nMe manda o desenho?"])
+    resposta = motor.responder([Mensagem(papel="usuario", texto="50 buchas, conforme desenho")], "cliente")
+    assert resposta.texto == "Me manda o desenho?"
 
 
 def test_cliente_que_pergunta_da_barra_sem_ferramenta_recebe_aviso():

@@ -61,7 +61,7 @@ Each shop's values (hourly rate of each machine, price per kg of each material, 
 
 The AI never sees the prices: it chooses the machine and the material by name (e.g. `torno_cnc`, `aco_1045`) and fills in dimensions, quantity and times. The code looks up the values and does the math. The calculation (and the weight) appears in a separate block on the screen, written by the calculator, without the AI retyping any number.
 
-**Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. The machine times follow the same rule: the setup and the hours per part have to come from what the person wrote ("1 h", "40 min", "1h30"...). I added that one after the backup model, in a test, made up a time for a part when I had only said "torno CNC". The raw stock size is softer: if the quote uses a size the person never wrote (usually the bar Dust AI itself suggested), the price still comes out, but the AI has to say which bar it used and ask if it's the right one. In the same way, every price and every weight in an answer has to come from the calculator or from the person (a weight may be rounded: 5,947 kg can be written as 5,95 or 6 kg, but not as 5,90). If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again. In the answer to a new photo or drawing, weights aren't checked, because a weight read from the drawing isn't in the calculator.
+**Check against made-up values:** if the AI changes a value from the shop settings (machine hourly rate, price per kg, loss, taxes or margin), the number has to appear in what the person wrote. If it doesn't, the calculator refuses and the AI has to ask. The machine times follow the same rule: the setup and the hours per part have to come from what the person wrote ("1 h", "40 min", "1h30"...). I added that one after the backup model, in a test, made up a time for a part when I had only said "torno CNC". The raw stock size is softer: if the quote uses a size the person never wrote (usually the bar Dust AI itself suggested), the price still comes out, but the code ends the answer saying which bar was used and asking if it's the right one (I used to leave that to the AI, and the backup model often skipped it). In the same way, every price and every weight in an answer has to come from the calculator or from the person (a weight may be rounded: 5,947 kg can be written as 5,95 or 6 kg, but not as 5,90). If it doesn't, the AI rewrites the answer once, and if it gets it wrong again, the answer is replaced by a request to send the message again. In the answer to a new photo or drawing, weights aren't checked, because a weight read from the drawing isn't in the calculator.
 
 ## Two screens: customer and shop team
 
@@ -78,8 +78,10 @@ Dust AI used to answer "hi, how are you?" with a list of its services. Now it ta
 
 - The rules and the tone examples are in `instrucoes_sistema.md` ("Jeito de conversar"). Changes apply on the next message.
 - It's warm, but it doesn't pretend: it says it's an AI when asked, doesn't make up a personal life and doesn't claim to know the shop's routine.
+- It knows the day and the time (Brasília). It used to guess, and it told me "sextou" (TGIF) on a Sunday.
+- Accents that Portuguese dropped in 2009 ("pára", "idéia") are fixed by the code before the answer shows up.
 - If it still writes something like "how can I help you today?", the code sends the answer back once to be rewritten.
-- After a price, it comments on what cost the most, like a coworker looking at the quote with you. The code finds out which item it was, so the AI doesn't guess. It also can't say the price is cheap or expensive, because it doesn't know the market.
+- After a price, it comments on what cost the most, like a coworker looking at the quote with you. The code finds out which item it was, so the AI doesn't guess, and if it mentions a machine that isn't in the quote, it has to rewrite the answer once. It also can't say the price is cheap or expensive, because it doesn't know the market.
 - The quote check (see "What is still missing in a request") only runs when the message is really about a quote. It used to run on things like "it was a long day" and push the AI back to work.
 - On a sad subject it slows down, and it knows the number of CVV, Brazil's free 24-hour emotional support line ([188](https://cvv.org.br/)).
 
@@ -144,7 +146,7 @@ On the shop team screen, every quote from the calculator gets an **"Aprovar e ge
 | `motor_ia/base.py` | The "plug": the rules every AI engine follows. |
 | `motor_ia/simulado.py` | Simple rules engine; never gives a price. |
 | `motor_ia/gemini.py` | Google Gemini engine (free plan). |
-| `motor_ia/instrucoes.py` | Joins `instrucoes_sistema.md`, the screen file (`instrucoes_cliente.md` or `instrucoes_equipe.md`), the list of machines and materials from the shop settings (without prices) and everything in `conhecimento/`, and gives it to the AI. |
+| `motor_ia/instrucoes.py` | Joins `instrucoes_sistema.md`, the screen file (`instrucoes_cliente.md` or `instrucoes_equipe.md`), the list of machines and materials from the shop settings (without prices), everything in `conhecimento/` and the current day and time, and gives it to the AI. |
 | `motor_ia/ferramentas.py` | The tools the AI can call (weight and quote): the form it fills in and the code that calculates. |
 | `motor_ia/__init__.py` | Chooses the engine from the `MOTOR_IA` value in `.env`. |
 | `calculos/` | Calculator: material weight (`peso.py`, `materiais.py`), quote with step-by-step calculation (`orcamento.py`) and reading the shop settings (`cadastro.py`). |

@@ -135,9 +135,9 @@ def test_avisa_quando_o_bruto_da_conta_a_pessoa_nao_disse():
     def aviso(diametro, comprimento, falas, com_arquivo=False):
         pedido = {**EIXO, "materiais": [{"material": "aco_1045", "forma": "barra_redonda",
                                          "diametro_mm": diametro, "comprimento_mm": comprimento}]}
-        para_ia = executar("calcular_orcamento", pedido, OFICINA, "Eixo 1045, " + falas + TEMPOS, com_arquivo).para_ia
-        assert "preco_total" in para_ia  # só avisa: a conta sai do mesmo jeito
-        return para_ia.get("bruto_sem_confirmar", "")
+        orcamento = executar("calcular_orcamento", pedido, OFICINA, "Eixo 1045, " + falas + TEMPOS, com_arquivo).orcamento
+        assert orcamento["preco_total"]  # só avisa: a conta sai do mesmo jeito
+        return orcamento.get("bruto_sem_confirmar", "")
     assert "barra redonda Ø33,34 x 125 mm" in aviso(33.34, 125, "Ø32 x 120")
     assert "Ø32 x 125" in aviso(32, 125, "bruto Ø32 x 120")  # o comprimento também conta
     for falas, d, c in (("bruto Ø32 x 120", 32, 120), ('barra de 1.5/16" x 125', 33.34, 125),
@@ -148,7 +148,7 @@ def test_avisa_quando_o_bruto_da_conta_a_pessoa_nao_disse():
     pedido = {**EIXO, "materiais": [{**EIXO["materiais"][0], "diametro_mm": 33.34, "comprimento_mm": 125}]}
     for falas, avisa in ((f"Eixo 1045 Ø32 x 120{TEMPOS}\npode ser a trefilada", False),
                          ("Pode orçar eixo 1045 Ø32 x 120? " + TEMPOS.strip(), True)):
-        assert ("bruto_sem_confirmar" in executar("calcular_orcamento", pedido, OFICINA, falas).para_ia) is avisa, falas
+        assert ("bruto_sem_confirmar" in executar("calcular_orcamento", pedido, OFICINA, falas).orcamento) is avisa, falas
 
 
 def test_numeros_escritos_de_varios_jeitos():

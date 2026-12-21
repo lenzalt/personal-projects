@@ -27,7 +27,7 @@ import time
 from google import genai
 from google.genai import errors, types
 
-from calculos.cadastro import carregar_oficina, nome_oficina_ativa
+from calculos.cadastro import Oficina, carregar_oficina, nome_oficina_ativa
 
 from .base import Gravacao, Mensagem, MotorIA, RespostaMotor, Tela
 from .ferramentas import (FERRAMENTAS_POR_TELA, ResultadoFerramenta, esquema_simples, executar, pesos_sem_fonte,
@@ -55,6 +55,18 @@ OFERTA = re.compile(r"\b(?:como|no que|em que) (?:eu )?posso (?:te |lhe )?ajudar
                     r"é só (?:me )?(?:falar|chamar|pedir)\b|"
                     r"o que (?:te traz|manda)\b|o que (?:(?:você|tu) )?(?:temos|tem|vamos ver)\b[^.!?\n]*\b(?:hoje|agora)\?",
                     re.IGNORECASE)
+
+
+# Acentos que caíram em 2009 e o modelo às vezes ainda põe ("a oficina não pára", 20/12/2026). Fora "Pára" e "Idéia",
+# só em palavra minúscula, para não mexer em nome: Andréia, Agüero.
+GRAFIA_ANTIGA = ((r"\b([Pp])ára\b", r"\1ara"), (r"\b([Ii]d|[a-zà-ú]+)éia(s?)\b", r"\1eia\2"),
+                 (r"\b([a-zà-ú]*[gq])ü", r"\1u"), (r"êem\b", "eem"), (r"ôo(s?)\b", r"oo\1"))
+
+
+def _grafia_atual(texto: str) -> str:
+    for antiga, nova in GRAFIA_ANTIGA:
+        texto = re.sub(antiga, nova, texto)
+    return texto
 
 
 def _pediu_peso(falas_da_pessoa: str) -> bool:
@@ -108,6 +120,17 @@ def _folga_num_prensado(texto: str, calculos: list[str]) -> bool:
     prensado = any("Ajuste com interferência" in c for c in calculos)
     return prensado and bool(re.search(r"\bfolgas?\s+(m[ií]nima|m[aá]xima|de\s+\d|at[eé]|entre|fica|vai)",
                                        texto, re.IGNORECASE))
+
+
+def _maquina_fora_da_conta(texto: str, fontes: str, oficina: Oficina) -> str | None:
+    """A máquina que a IA citou e que não está na conta nem na conversa. Em 20/12/2026, num orçamento só de torno, o
+    modelo leve comentou que "o centro de usinagem" foi o que mais pesou."""
+    for maquina in oficina.maquinas.values():
+        nome = re.split(r" (?:CNC|convencional|radial)\b| ?[(/]", maquina.nome)[0]  # como se fala: "Centro de usinagem"
+        citada = re.compile(rf"\b{re.escape(nome)}\b", re.IGNORECASE)
+        if citada.search(texto) and not citada.search(fontes):
+            return maquina.nome
+    return None
 
 
 def _demorou(erro: Exception) -> bool:
@@ -190,6 +213,16 @@ class MotorGemini(MotorIA):
         return "".join(parte.text or "" for parte in resposta.parts or []).strip()  # sem fala, não vem parte nenhuma
 
     def responder(self, historico: list[Mensagem], tela: Tela = "cliente") -> RespostaMotor:
+        resposta = self._responder(historico, tela)
+        # Quem pergunta do bruto é o código: mesmo avisado, o modelo leve não contava que barra usou (2 de 3 contas em
+        # 20/12/2026). Assim vale também para a conta que já tinha saído quando o Google falhou.
+        brutos = dict.fromkeys(o["bruto_sem_confirmar"] for o in resposta.orcamentos if "bruto_sem_confirmar" in o)
+        if brutos:
+            resposta.texto += (f"\n\nNo bruto eu usei **{' e '.join(brutos)}**, e nem todas essas medidas foram "
+                               "confirmadas. É isso mesmo? O preço depende delas.")
+        return resposta
+
+    def _responder(self, historico: list[Mensagem], tela: Tela) -> RespostaMotor:
         # Cadastro, instruções e glossário são lidos na hora: edições valem sem reiniciar.
         oficina = carregar_oficina(nome_oficina_ativa())  # a tela /oficina pode ter salvo outra
         config = types.GenerateContentConfig(
@@ -213,6 +246,7 @@ class MotorGemini(MotorIA):
         memorias_anteriores = "\n".join(
             "\n".join(m.texto.split(MARCA_MEMORIA)[1:]) for m in historico if m.papel == "assistente")
         ja_avisou = False
+        ja_veio_vazia = False
         ja_cobrou = False  # trava do orçamento respondido sem a calculadora (só na equipe)
         ja_pediu_leitura = False  # trava do arquivo recebido sem dizer o que leu
         conferencia = None  # a última lista do que falta, feita pelo código
@@ -232,7 +266,11 @@ class MotorGemini(MotorIA):
 
                 chamadas = resposta.function_calls or []
                 if not chamadas:  # resposta final, em texto
-                    texto = (resposta.text or "").strip()
+                    # A marca do arquivo é nossa (_partes): o modelo leve já a copiou na resposta.
+                    texto = _grafia_atual(re.sub(r"\[Arquivo enviado:[^\]]*\]", "", resposta.text or "")).strip()
+                    if not texto and not ja_veio_vazia:  # aconteceu até num "ola": pede de novo uma vez
+                        ja_veio_vazia = True
+                        continue
                     if not texto:
                         texto = "Não recebi resposta do Gemini. Tente reformular a pergunta."
                     # Trava: nenhum valor em R$ nem peso pode sair sem ter vindo da calculadora ou da pessoa.
@@ -311,10 +349,14 @@ class MotorGemini(MotorIA):
                                          "empresa e quem confirma se ela faz é a equipe: diga que dá para orçar")
                     if oferta := OFERTA.search(texto):
                         problemas.append(f'você escreveu "{oferta.group()}", que é frase de atendimento automático: '
-                                         "tire essa parte e termine no assunto da pessoa")
+                                         "troque essa parte por um comentário ou uma pergunta sobre a pessoa (como ela "
+                                         "está, o que ela contou), sem oferecer nada")
                     if texto.count("?") > MAXIMO_PERGUNTAS:
                         problemas.append(f"você fez {texto.count('?')} perguntas: faça no máximo "
                                          f"{MAXIMO_PERGUNTAS}, as mais importantes primeiro")
+                    if orcamentos and (maquina := _maquina_fora_da_conta(texto, fontes, oficina)):
+                        problemas.append(f"você citou {maquina}, que não entrou nesta conta: só fale dela para avisar que "
+                                         "ficou de fora, e confira em o_que_mais_custou o que pesou mais")
                     if problemas and not ja_reescreveu:
                         ja_reescreveu = True
                         conversa.append(resposta.candidates[0].content)

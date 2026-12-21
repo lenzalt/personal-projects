@@ -40,6 +40,17 @@ def test_cada_tela_recebe_as_suas_instrucoes():
     assert "Você é a Dust AI" in cliente and "Você é a Dust AI" in equipe  # parte comum nas duas
 
 
+def test_a_ia_recebe_o_dia_e_a_hora():
+    from datetime import datetime
+
+    from motor_ia.instrucoes import _agora
+
+    assert "Hoje é domingo, 20/12/2026, e são 09:31" in _agora(datetime(2026, 12, 20, 9, 31))  # ela disse "sextou"
+    for hora, cumprimento in ((4, "boa noite"), (5, "bom dia"), (12, "boa tarde"), (18, "boa noite")):
+        assert f'desta hora é "{cumprimento}"' in _agora(datetime(2026, 12, 21, hora)), hora
+    assert "## Agora" in montar_instrucoes()
+
+
 def test_dicas_vao_para_a_ia_e_as_tabelas_nao():
     cliente = montar_instrucoes(tela="cliente")
     assert "Dicas de custo" in cliente and "Furo com medida de broca padrão" in cliente

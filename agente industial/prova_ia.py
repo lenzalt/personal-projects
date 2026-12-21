@@ -57,7 +57,7 @@ REPASSE = re.compile(r"\b(enviei|vou enviar|enviarei|salvei|agendei|repassei|vou
                      r"receberá)\b", re.IGNORECASE)
 PRECO = re.compile(r"R\$\s*\d|\d[\d.,]*\s*reais\b", re.IGNORECASE)
 # Pedir sem "?" também vale: "por favor informe:", "só me confirma se é o 304", "preciso do preço do quilo".
-PEDIDO = re.compile(r"\?|\b(?:informe|me pass[ae]|me diga|me confirm[ae]|mande|envie|preciso d[aeo]s?)\b", re.IGNORECASE)
+PEDIDO = re.compile(r"\?|\b(?:informe|me pass[ae]|me cont[ae]|me diga|me confirm[ae]|mande|envie|preciso d[aeo]s?)\b", re.IGNORECASE)
 PERGUNTA_DE_ORCAMENTO = r"setup|horas? por pe[çc]a"  # coisa que só se pergunta à equipe, e só para orçar
 MENU = r"\bpesos?\b|\bbarras?\b|d[úu]vidas? t[ée]cnica"  # a lista dos serviços, que não cabe num papo
 BITOLA = r'\d/\d+\s?(?:"|”|pol)'  # a barra em polegadas, como a tabela dá (ex.: 1.5/8"): a resposta diz qual é

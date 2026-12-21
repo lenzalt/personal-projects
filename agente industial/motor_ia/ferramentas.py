@@ -861,7 +861,7 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
 
     falas_da_pessoa: tudo o que a pessoa escreveu na conversa. Quando vem, a calculadora
     recusa valores (hora, preço do kg, margem...), tempos e tipos de material que a pessoa não disse, e
-    manda a IA avisar que bruto usou quando a medida não foi dita.
+    marca no orçamento o bruto com medida que ela não disse.
     com_arquivo: a conversa tem desenho ou foto; aí o tipo do material e as medidas podem ter vindo do arquivo."""
     ferramenta = next((f for f in FERRAMENTAS if f.nome == nome), None)
     if ferramenta is None:
@@ -886,9 +886,7 @@ def executar(nome: str, argumentos: dict[str, Any], oficina: Oficina,
         resultado = ferramenta.funcao(entrada, oficina)
         if (falas_da_pessoa is not None and not com_arquivo and isinstance(entrada, EntradaOrcamento)
                 and (bruto := _bruto_nao_dito(entrada, falas_da_pessoa))):
-            resultado.para_ia["bruto_sem_confirmar"] = (
-                f"Você calculou com {bruto}, e a pessoa não escreveu essa medida. Se ela ainda não confirmou, comece a "
-                "resposta dizendo que bruto você usou e pergunte se é esse mesmo, porque o preço muda.")
+            resultado.orcamento["bruto_sem_confirmar"] = bruto  # quem pergunta à pessoa é o motor, não a IA
         return resultado
     except ValidationError as erro:  # dado no formato errado (vem antes: também é um ValueError)
         problemas = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in erro.errors())

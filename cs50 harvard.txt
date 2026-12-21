@@ -68,6 +68,26 @@ I also learned how memory addresses work, how data is organized in memory, and w
 
 The main idea is that understanding memory helps us write safer and more reliable programs, while avoiding common problems such as memory leaks and buffer overflows.
 
+Week 5 – Data Structures
+
+In this week, I learned about different data structures and how they organize and store information efficiently.
+
+Linked Lists: Linked lists are linear data structures made of nodes connected by pointers. Unlike arrays, they can grow dynamically and do not require contiguous memory locations.
+
+Stacks and Queues:
+* Stacks (LIFO): Last In, First Out. Push adds an element to the top, while Pop removes the top element.
+* Queues (FIFO): First In, First Out. Enqueue adds an element to the end, while Dequeue removes the first element.
+
+Trees: Trees are hierarchical data structures made of connected nodes. Binary Search Trees organize values so that smaller elements go to the left and larger elements go to the right.
+
+Hash Functions and Hash Tables: Hash functions transform keys into values that can be used as indexes. Hash tables use these functions to associate keys with values, allowing efficient data retrieval. Collisions occur when different keys produce the same hash value.
+
+Tries: Tries are tree-like data structures commonly used to store words and search for prefixes. They provide fast lookups but can consume a significant amount of memory.
+
+Abstract Data Types: Abstract Data Types (ADTs) define how data structures behave without specifying their internal implementation. Stacks and queues are examples of ADTs.
+
+My Experience: I found this lecture quite challenging, as some data structures were difficult to understand at first. However, I really enjoyed learning about them and understanding how they help make programs more efficient. I know I still need more practice to fully understand these concepts.
+
 
 
 
